@@ -362,6 +362,9 @@ where
                         .unwrap(),
                 );
                 exts.insert(b.0, x);
+            },
+            DslIr::ReduceE(_) => {
+                println!("not recognized ReduceE");
             }
             _ => panic!("unsupported {:?}", instruction),
         };

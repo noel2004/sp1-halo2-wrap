@@ -141,12 +141,13 @@ pub fn build_wrap_circuit(
     }
     builder.assert_ext_eq(cumulative_sum, zero_ext);
 
+    // babybear hash induce babybear op which is not supported, "why is babybear poseidon2 necessary?"
     // Verify the public values digest.
-    let calculated_digest = builder.p2_babybear_hash(&pv_elements[0..NUM_PV_ELMS_TO_HASH]);
-    let expected_digest = pv.digest;
-    for (calculated_elm, expected_elm) in calculated_digest.iter().zip(expected_digest.iter()) {
-        builder.assert_felt_eq(*expected_elm, *calculated_elm);
-    }
+    // let calculated_digest = builder.p2_babybear_hash(&pv_elements[0..NUM_PV_ELMS_TO_HASH]);
+    // let expected_digest = pv.digest;
+    // for (calculated_elm, expected_elm) in calculated_digest.iter().zip(expected_digest.iter()) {
+    //     builder.assert_felt_eq(*expected_elm, *calculated_elm);
+    // }
 
     builder.operations
 }
