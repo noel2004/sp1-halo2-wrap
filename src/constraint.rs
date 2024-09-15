@@ -373,7 +373,10 @@ where
                 );
                 exts.insert(b.0, x);
             }
-            DslIr::ReduceE(_) => {
+            DslIr::ReduceE(a) => {
+                // reduce each field in ext?
+                let val = AssignedBabyBearExt4(exts[&a.0].0.map(|v| f_chip.reduce(ctx, v)));
+                exts.insert(a.0, val);
                 //tracing::debug!("not recognized ReduceE");
             }
             DslIr::CycleTracker(_) => {}
