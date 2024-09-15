@@ -1,21 +1,33 @@
 use sp1_halo2_wrap::{build_wrap_circuit_adapter, mock};
-use sp1_prover::SP1Prover;
+use sp1_prover::{SP1Prover, SP1CoreProof, SP1CoreProofData, SP1ReduceProof};
 use sp1_recursion_circuit::witness::Witnessable;
 use sp1_recursion_compiler::ir::Witness;
-use sp1_sdk::{utils, HashableKey};
+use sp1_sdk::{utils, HashableKey, SP1ProofWithPublicValues};
 
 use std::fs::File;
 use std::io::Read;
 
+use clap::Parser;
+/// Simple args
+#[derive(Parser, Debug)]
+#[command(version)]
+struct Args {
+    #[arg(long, default_value_t = true)]
+    preprocess: bool,
+    #[arg(long)]
+    mockonly: bool,
+    #[arg(long)]
+    evm_verifier: bool,
+}
+
 fn main() {
     utils::setup_logger();
+    let args = Args::parse();
 
     tracing::info!("read proof");
     let mut file = File::open("proof-with-pis.bin").unwrap();
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes).unwrap();
-
-    let wrapped_bn254_proof = bincode::deserialize(&bytes).unwrap();
 
     file = File::open("riscv32im-succinct-zkvm-elf").unwrap();
     let mut elf = Vec::new();
@@ -24,6 +36,44 @@ fn main() {
 
     tracing::info!("setup elf");
     let (_, vk) = prover.setup(&elf);
+
+    let wrapped_bn254_proof = if !args.preprocess {
+        bincode::deserialize(&bytes).unwrap()
+    } else {
+        let sp1_proof : SP1ProofWithPublicValues = bincode::deserialize(&bytes).unwrap();
+        tracing::info!("detect sp1 proof {}", sp1_proof.sp1_version);
+        // disassemble the proof 
+        let stdin = sp1_proof.stdin;
+        let public_values = sp1_proof.public_values;
+        let proof = sp1_proof.proof;
+
+        let compressed_proof = match proof {
+            sp1_sdk::SP1Proof::Compressed(proof) => SP1ReduceProof {proof},
+            sp1_sdk::SP1Proof::Core(proof) => {
+                tracing::info!("compress sp1 core proof");
+                let rewrap_core_proof = SP1CoreProof {
+                    proof: SP1CoreProofData(proof),
+                    stdin,
+                    public_values,
+                    cycles: 0, // should not be used ...
+                };
+                prover.compress(&vk, rewrap_core_proof, Vec::new(), Default::default()).unwrap()
+            }
+            _ => panic!("unexpected proof type"),
+        };
+
+        tracing::info!("verify compressed proof");
+        prover.verify_compressed(&compressed_proof, &vk).unwrap();
+
+        tracing::info!("shrink");
+        let shrink_proof = prover.shrink(compressed_proof, Default::default()).unwrap();
+
+        tracing::info!("verify shrink");
+        prover.verify_shrink(&shrink_proof, &vk).unwrap();
+
+        tracing::info!("wrap bn254");
+        prover.wrap_bn254(shrink_proof, Default::default()).unwrap()
+    };
 
     tracing::info!("verify wrap bn254");
     prover.verify_wrap_bn254(&wrapped_bn254_proof, &vk).unwrap();

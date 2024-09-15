@@ -22,6 +22,7 @@ itertools = "0.13"
 serde_json = { version = "1.0" }
 bincode = "1.3"
 tracing = "0.1"
+clap = { version = "4", features = ["derive"] }
 
 #following dep is only used for stark adapter
 sp1-recursion-core = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0830" }
