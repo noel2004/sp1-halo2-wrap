@@ -1,10 +1,7 @@
 //! Halo2 implementation of poseidon2 perm for Bn254Fr
 //! sbox degree 5
 use snark_verifier_sdk::snark_verifier::halo2_base::{
-    gates::GateInstructions,
-    safe_types::SafeBool,
-    utils::ScalarField,
-    AssignedValue, Context,
+    gates::GateInstructions, safe_types::SafeBool, utils::ScalarField, AssignedValue, Context,
     QuantumCell::Constant,
 };
 
@@ -136,8 +133,9 @@ impl<F: ScalarField, const T: usize> Poseidon2State<F, T> {
     ) {
         assert_eq!(T, 3);
         let sum = gate.sum(ctx, self.s.iter().copied());
-        for i in 0..T {
-            self.s[i] = gate.mul_add(ctx, self.s[i], Constant(mat_internal_diag_m_1[i]), sum);
+
+        for (i, c) in mat_internal_diag_m_1.into_iter().enumerate() {
+            self.s[i] = gate.mul_add(ctx, self.s[i], Constant(c), sum);
         }
     }
 }

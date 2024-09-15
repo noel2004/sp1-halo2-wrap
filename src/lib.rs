@@ -1,6 +1,7 @@
+#[allow(dead_code)]
 mod constraint;
 mod stark;
-pub use constraint::{Halo2State, constrain_halo2};
+pub use constraint::{constrain_halo2, Halo2State};
 pub use stark::build_wrap_circuit as build_wrap_circuit_adapter;
 
 use std::{fmt::Debug, fs::File, path::Path};
@@ -52,7 +53,6 @@ fn populate<
 
     state.builder
 }
-
 
 /// Executes the prover in testing mode with a circuit definition and witness.
 pub fn mock<

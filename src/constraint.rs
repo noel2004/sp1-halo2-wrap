@@ -1,13 +1,14 @@
+#[allow(clippy::wrong_self_convention)]
 mod baby_bear;
 mod poseidon2_perm;
 
-use core::fmt::Debug;
 use baby_bear::*;
-use poseidon2_perm::*;
+use core::fmt::Debug;
 use itertools::Itertools;
 use p3_baby_bear::BabyBear;
 use p3_bn254_fr::Bn254Fr;
 use p3_field::ExtensionField;
+use poseidon2_perm::*;
 //use p3_field::Field;
 use p3_field::PrimeField;
 //use serde::{Deserialize, Serialize};
@@ -21,8 +22,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use sp1_recursion_compiler::{
-    prelude::{TracedVec, Witness},
     ir::{Config, DslIr},
+    prelude::{TracedVec, Witness},
 };
 
 #[derive(Debug, Clone, Default)]
@@ -50,7 +51,6 @@ impl<C: Config> Halo2State<C> {
     }
 }
 
-
 /// Assumes F is Bn254 Fr and converts to halo2 Fr type
 fn convert_fr<F: PrimeField>(a: &F) -> Fr {
     biguint_to_fe(&a.as_canonical_biguint())
@@ -65,9 +65,9 @@ fn convert_efr<F: PrimeField, EF: ExtensionField<F>>(a: &EF) -> Vec<Fr> {
 
 // Create halo2-lib constraints from a list of operations in the DSL.
 // Assume: C::N = C::F = C::EF is type Fr
-pub fn constrain_halo2<C: Config + Debug>(halo2_state: &mut Halo2State<C>, operations: TracedVec<DslIr<C>>)
+pub fn constrain_halo2<C>(halo2_state: &mut Halo2State<C>, operations: TracedVec<DslIr<C>>)
 where
-    C: Config<N = Bn254Fr, F = BabyBear, EF = BabyBearExt4>,
+    C: Config<N = Bn254Fr, F = BabyBear, EF = BabyBearExt4> + Debug,
 {
     let range = Arc::new(halo2_state.builder.range_chip());
     let f_chip = Arc::new(BabyBearChip::new(range));
@@ -85,8 +85,8 @@ where
 
     // Convert from p3 Fr to halo2 Fr
     // Expect to use this when F is also Fr
-    let convert_f = |a: &C::F| -> Fr { convert_fr(a) };
-    let convert_ef = |a: &C::EF| -> Vec<Fr> { convert_efr::<C::F, C::EF>(a) };
+    let _convert_f = |a: &C::F| -> Fr { convert_fr(a) };
+    let _convert_ef = |a: &C::EF| -> Vec<Fr> { convert_efr::<C::F, C::EF>(a) };
 
     for (instruction, _) in operations {
         match instruction {
@@ -157,7 +157,7 @@ where
                 let tmp = f_chip.load_constant(ctx, c);
                 let x = f_chip.sub(ctx, felts[&b.0], tmp);
                 felts.insert(a.0, x);
-            }            
+            }
             DslIr::SubE(a, b, c) => {
                 let x = ext_chip.sub(ctx, exts[&b.0], exts[&c.0]);
                 exts.insert(a.0, x);
@@ -290,8 +290,8 @@ where
 
                 let mut state = Poseidon2State::<Fr, T>::new(state_vars.map(|x| vars[&x.0]));
                 state.permutation(ctx, gate, &params);
-                for i in 0..T {
-                    *vars.get_mut(&state_vars[i].0).unwrap() = state.s[i];
+                for (i, v) in state_vars.iter().enumerate() {
+                    *vars.get_mut(&v.0).unwrap() = state.s[i];
                 }
             }
             DslIr::CircuitSelectV(cond, a, b, out) => {
@@ -307,7 +307,7 @@ where
                 exts.insert(out.0, x);
             }
             DslIr::CircuitExt2Felt(a, b) => {
-                for (i, x) in a.iter().enumerate() {
+                for (i, _) in a.iter().enumerate() {
                     felts.insert(a[i].0, exts[&b.0].0[i]);
                 }
             }
@@ -374,15 +374,12 @@ where
                 exts.insert(b.0, x);
             }
             DslIr::ReduceE(_) => {
-                tracing::debug!("not recognized ReduceE");
+                //tracing::debug!("not recognized ReduceE");
             }
-            DslIr::CycleTracker(_) => {
-
-            }
+            DslIr::CycleTracker(_) => {}
             DslIr::CircuitFelt2Var(a, b) => {
                 let val = f_chip.reduce(ctx, felts[&a.0]);
                 vars.insert(b.0, val.value);
-                tracing::debug!("not recognized CircuitFelt2Var");
             }
             _ => panic!("unsupported {:?}", instruction),
         };

@@ -1,8 +1,8 @@
-use sp1_sdk::{utils, HashableKey};
+use sp1_halo2_wrap::{build_wrap_circuit_adapter, mock};
 use sp1_prover::SP1Prover;
-use sp1_halo2_wrap::{mock, build_wrap_circuit_adapter};
-use sp1_recursion_compiler::ir::Witness;
 use sp1_recursion_circuit::witness::Witnessable;
+use sp1_recursion_compiler::ir::Witness;
+use sp1_sdk::{utils, HashableKey};
 
 use std::fs::File;
 use std::io::Read;
@@ -19,14 +19,14 @@ fn main() {
 
     file = File::open("riscv32im-succinct-zkvm-elf").unwrap();
     let mut elf = Vec::new();
-    file.read_to_end(&mut elf).unwrap();    
-    let prover : SP1Prover = SP1Prover::new();
+    file.read_to_end(&mut elf).unwrap();
+    let prover: SP1Prover = SP1Prover::new();
 
     tracing::info!("setup elf");
     let (_, vk) = prover.setup(&elf);
 
     tracing::info!("verify wrap bn254");
-    prover.verify_wrap_bn254(&wrapped_bn254_proof, &vk).unwrap();    
+    prover.verify_wrap_bn254(&wrapped_bn254_proof, &vk).unwrap();
 
     tracing::info!("checking vkey hash babybear");
     let vk_digest_babybear = wrapped_bn254_proof.sp1_vkey_digest_babybear();

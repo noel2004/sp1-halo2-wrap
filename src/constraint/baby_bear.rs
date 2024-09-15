@@ -12,9 +12,7 @@ use snark_verifier_sdk::snark_verifier::{
     halo2_base::{
         gates::{GateChip, GateInstructions, RangeChip, RangeInstructions},
         halo2_proofs::halo2curves::bn256::Fr,
-        utils::{
-            bigint_to_fe, biguint_to_fe, bit_length, fe_to_bigint, BigPrimeField,
-        },
+        utils::{bigint_to_fe, biguint_to_fe, bit_length, fe_to_bigint, BigPrimeField},
         AssignedValue, Context, QuantumCell,
     },
     util::arithmetic::{Field as _, PrimeField as _},
