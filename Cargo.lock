@@ -553,7 +553,7 @@ dependencies = [
  "bitflags 2.6.0",
  "cexpr",
  "clang-sys",
- "itertools 0.11.0",
+ "itertools 0.12.1",
  "lazy_static",
  "lazycell",
  "log",
@@ -1132,6 +1132,84 @@ dependencies = [
  "darling_core",
  "quote",
  "syn 2.0.77",
+]
+
+[[package]]
+name = "dashu"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85b3e5ac1e23ff1995ef05b912e2b012a8784506987a2651552db2c73fb3d7e0"
+dependencies = [
+ "dashu-base",
+ "dashu-float",
+ "dashu-int",
+ "dashu-macros",
+ "dashu-ratio",
+ "rustversion",
+]
+
+[[package]]
+name = "dashu-base"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c0b80bf6b85aa68c58ffea2ddb040109943049ce3fbdf4385d0380aef08ef289"
+
+[[package]]
+name = "dashu-float"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85078445a8dbd2e1bd21f04a816f352db8d333643f0c9b78ca7c3d1df71063e7"
+dependencies = [
+ "dashu-base",
+ "dashu-int",
+ "num-modular",
+ "num-order",
+ "rustversion",
+ "static_assertions",
+]
+
+[[package]]
+name = "dashu-int"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee99d08031ca34a4d044efbbb21dff9b8c54bb9d8c82a189187c0651ffdb9fbf"
+dependencies = [
+ "cfg-if",
+ "dashu-base",
+ "num-modular",
+ "num-order",
+ "rustversion",
+ "static_assertions",
+]
+
+[[package]]
+name = "dashu-macros"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "93381c3ef6366766f6e9ed9cf09e4ef9dec69499baf04f0c60e70d653cf0ab10"
+dependencies = [
+ "dashu-base",
+ "dashu-float",
+ "dashu-int",
+ "dashu-ratio",
+ "paste",
+ "proc-macro2",
+ "quote",
+ "rustversion",
+]
+
+[[package]]
+name = "dashu-ratio"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "47e33b04dd7ce1ccf8a02a69d3419e354f2bbfdf4eb911a0b7465487248764c9"
+dependencies = [
+ "dashu-base",
+ "dashu-float",
+ "dashu-int",
+ "num-modular",
+ "num-order",
+ "rustversion",
 ]
 
 [[package]]
@@ -1875,8 +1953,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c4567c8db10ae91089c99af84c68c38da3ec2f087c3f82960bcdbf3656b6f4d7"
 dependencies = [
  "cfg-if",
+ "js-sys",
  "libc",
  "wasi",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -2667,7 +2747,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4979f22fdb869068da03c9f7528f8297c6fd2606bc3a4affe42e6a823fdb8da4"
 dependencies = [
  "cfg-if",
- "windows-targets 0.48.5",
+ "windows-targets 0.52.6",
 ]
 
 [[package]]
@@ -2914,6 +2994,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "num-modular"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "17bb261bf36fa7d83f4c294f834e91256769097b3cb505d44831e0a179ac647f"
+
+[[package]]
+name = "num-order"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "537b596b97c40fcf8056d153049eb22f481c17ebce72a513ec9286e4986d1bb6"
+dependencies = [
+ "num-modular",
+]
+
+[[package]]
 name = "num-rational"
 version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2980,7 +3075,7 @@ version = "0.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "af1844ef2428cc3e1cb900be36181049ef3d3193c63e43026cfe202983b27a56"
 dependencies = [
- "proc-macro-crate 3.2.0",
+ "proc-macro-crate 1.3.1",
  "proc-macro2",
  "quote",
  "syn 2.0.77",
@@ -3741,7 +3836,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "81bddcdb20abf9501610992b6759a4c888aef7d1a7247ef75e2404275ac24af1"
 dependencies = [
  "anyhow",
- "itertools 0.11.0",
+ "itertools 0.12.1",
  "proc-macro2",
  "quote",
  "syn 2.0.77",
@@ -4739,9 +4834,44 @@ dependencies = [
 ]
 
 [[package]]
-name = "sp1-core"
-version = "1.1.1"
-source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0807#226bc0b541fed5b1b2d6e7a8533499cceeda2be3"
+name = "sp1-core-executor"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
+dependencies = [
+ "bincode",
+ "bytemuck",
+ "elf",
+ "eyre",
+ "generic-array 1.1.0",
+ "hashbrown 0.14.5",
+ "hex",
+ "itertools 0.13.0",
+ "log",
+ "nohash-hasher",
+ "num",
+ "p3-field",
+ "p3-keccak-air",
+ "p3-maybe-rayon",
+ "rand",
+ "rrs-succinct",
+ "serde",
+ "serde_with",
+ "sp1-curves",
+ "sp1-derive",
+ "sp1-primitives",
+ "sp1-stark",
+ "strum",
+ "strum_macros",
+ "thiserror",
+ "tiny-keccak",
+ "tracing",
+ "typenum",
+]
+
+[[package]]
+name = "sp1-core-machine"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
 dependencies = [
  "anyhow",
  "arrayref",
@@ -4786,8 +4916,11 @@ dependencies = [
  "serde_with",
  "size",
  "snowbridge-amcl",
+ "sp1-core-executor",
+ "sp1-curves",
  "sp1-derive",
  "sp1-primitives",
+ "sp1-stark",
  "static_assertions",
  "strum",
  "strum_macros",
@@ -4801,9 +4934,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "sp1-curves"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
+dependencies = [
+ "curve25519-dalek",
+ "dashu",
+ "elliptic-curve",
+ "generic-array 1.1.0",
+ "itertools 0.13.0",
+ "k256",
+ "num",
+ "p3-field",
+ "serde",
+ "snowbridge-amcl",
+ "sp1-primitives",
+ "sp1-stark",
+ "typenum",
+]
+
+[[package]]
 name = "sp1-derive"
-version = "1.1.1"
-source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0807#226bc0b541fed5b1b2d6e7a8533499cceeda2be3"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4824,21 +4977,21 @@ dependencies = [
  "p3-field",
  "serde_json",
  "snark-verifier-sdk",
- "sp1-core",
  "sp1-prover",
  "sp1-recursion-circuit",
  "sp1-recursion-compiler",
  "sp1-recursion-core",
  "sp1-recursion-program",
  "sp1-sdk",
+ "sp1-stark",
  "tracing",
  "zkhash 0.2.0 (git+https://github.com/HorizenLabs/poseidon2.git?rev=bb476b9)",
 ]
 
 [[package]]
 name = "sp1-primitives"
-version = "1.1.1"
-source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0807#226bc0b541fed5b1b2d6e7a8533499cceeda2be3"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
 dependencies = [
  "itertools 0.13.0",
  "lazy_static",
@@ -4850,8 +5003,8 @@ dependencies = [
 
 [[package]]
 name = "sp1-prover"
-version = "1.1.1"
-source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0807#226bc0b541fed5b1b2d6e7a8533499cceeda2be3"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
 dependencies = [
  "anyhow",
  "bincode",
@@ -4871,13 +5024,15 @@ dependencies = [
  "serde",
  "serde_json",
  "serial_test",
- "sp1-core",
+ "sp1-core-executor",
+ "sp1-core-machine",
  "sp1-primitives",
  "sp1-recursion-circuit",
  "sp1-recursion-compiler",
  "sp1-recursion-core",
  "sp1-recursion-gnark-ffi",
  "sp1-recursion-program",
+ "sp1-stark",
  "subtle-encoding",
  "tempfile",
  "thiserror",
@@ -4887,8 +5042,8 @@ dependencies = [
 
 [[package]]
 name = "sp1-recursion-circuit"
-version = "1.1.1"
-source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0807#226bc0b541fed5b1b2d6e7a8533499cceeda2be3"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
 dependencies = [
  "bincode",
  "itertools 0.13.0",
@@ -4901,17 +5056,18 @@ dependencies = [
  "p3-matrix",
  "p3-util",
  "serde",
- "sp1-core",
+ "sp1-core-machine",
  "sp1-recursion-compiler",
  "sp1-recursion-core",
  "sp1-recursion-derive",
  "sp1-recursion-program",
+ "sp1-stark",
 ]
 
 [[package]]
 name = "sp1-recursion-compiler"
-version = "1.1.1"
-source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0807#226bc0b541fed5b1b2d6e7a8533499cceeda2be3"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
 dependencies = [
  "backtrace",
  "itertools 0.13.0",
@@ -4925,18 +5081,22 @@ dependencies = [
  "p3-poseidon2",
  "p3-symmetric",
  "p3-util",
+ "rayon",
  "serde",
- "sp1-core",
+ "sp1-core-machine",
  "sp1-primitives",
  "sp1-recursion-core",
+ "sp1-recursion-core-v2",
  "sp1-recursion-derive",
+ "sp1-stark",
  "tracing",
+ "vec_map",
 ]
 
 [[package]]
 name = "sp1-recursion-core"
-version = "1.1.1"
-source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0807#226bc0b541fed5b1b2d6e7a8533499cceeda2be3"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
 dependencies = [
  "arrayref",
  "backtrace",
@@ -4960,18 +5120,60 @@ dependencies = [
  "p3-util",
  "serde",
  "serde_with",
- "sp1-core",
+ "sp1-core-executor",
+ "sp1-core-machine",
  "sp1-derive",
  "sp1-primitives",
+ "sp1-stark",
  "static_assertions",
  "tracing",
  "zkhash 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
+name = "sp1-recursion-core-v2"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
+dependencies = [
+ "arrayref",
+ "backtrace",
+ "ff 0.13.0",
+ "hashbrown 0.14.5",
+ "itertools 0.13.0",
+ "num_cpus",
+ "p3-air",
+ "p3-baby-bear",
+ "p3-bn254-fr",
+ "p3-challenger",
+ "p3-commit",
+ "p3-dft",
+ "p3-field",
+ "p3-fri",
+ "p3-matrix",
+ "p3-maybe-rayon",
+ "p3-merkle-tree",
+ "p3-poseidon2",
+ "p3-symmetric",
+ "p3-util",
+ "serde",
+ "serde_with",
+ "sp1-core-executor",
+ "sp1-core-machine",
+ "sp1-derive",
+ "sp1-primitives",
+ "sp1-recursion-core",
+ "sp1-stark",
+ "static_assertions",
+ "thiserror",
+ "tracing",
+ "vec_map",
+ "zkhash 0.2.0 (registry+https://github.com/rust-lang/crates.io-index)",
+]
+
+[[package]]
 name = "sp1-recursion-derive"
-version = "1.1.1"
-source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0807#226bc0b541fed5b1b2d6e7a8533499cceeda2be3"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4980,8 +5182,8 @@ dependencies = [
 
 [[package]]
 name = "sp1-recursion-gnark-ffi"
-version = "1.1.1"
-source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0807#226bc0b541fed5b1b2d6e7a8533499cceeda2be3"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
 dependencies = [
  "anyhow",
  "bincode",
@@ -4998,15 +5200,16 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "sp1-core",
+ "sp1-core-machine",
  "sp1-recursion-compiler",
+ "sp1-stark",
  "tempfile",
 ]
 
 [[package]]
 name = "sp1-recursion-program"
-version = "1.1.1"
-source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0807#226bc0b541fed5b1b2d6e7a8533499cceeda2be3"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
 dependencies = [
  "itertools 0.13.0",
  "p3-air",
@@ -5024,28 +5227,30 @@ dependencies = [
  "p3-util",
  "rand",
  "serde",
- "sp1-core",
+ "sp1-core-executor",
+ "sp1-core-machine",
  "sp1-primitives",
  "sp1-recursion-compiler",
  "sp1-recursion-core",
+ "sp1-stark",
  "stacker",
  "tracing",
 ]
 
 [[package]]
 name = "sp1-sdk"
-version = "1.1.1"
-source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0807#226bc0b541fed5b1b2d6e7a8533499cceeda2be3"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
 dependencies = [
  "alloy-sol-types",
  "anyhow",
  "async-trait",
- "axum",
  "bincode",
  "cfg-if",
  "dirs",
  "ethers",
  "futures",
+ "getrandom",
  "hashbrown 0.14.5",
  "hex",
  "indicatif",
@@ -5062,8 +5267,10 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "sp1-core",
+ "sp1-core-executor",
+ "sp1-core-machine",
  "sp1-prover",
+ "sp1-stark",
  "strum",
  "strum_macros",
  "sysinfo",
@@ -5073,6 +5280,36 @@ dependencies = [
  "tracing",
  "twirp-rs",
  "vergen",
+]
+
+[[package]]
+name = "sp1-stark"
+version = "1.2.0"
+source = "git+https://github.com/scroll-tech/sp1.git?branch=scroll-dev-0830#8db9e57eea537596760466fcdf3e7341a9168579"
+dependencies = [
+ "arrayref",
+ "getrandom",
+ "hashbrown 0.14.5",
+ "itertools 0.13.0",
+ "p3-air",
+ "p3-baby-bear",
+ "p3-challenger",
+ "p3-commit",
+ "p3-dft",
+ "p3-field",
+ "p3-fri",
+ "p3-matrix",
+ "p3-maybe-rayon",
+ "p3-merkle-tree",
+ "p3-poseidon2",
+ "p3-symmetric",
+ "p3-uni-stark",
+ "p3-util",
+ "rayon-scan",
+ "serde",
+ "sp1-derive",
+ "sp1-primitives",
+ "tracing",
 ]
 
 [[package]]
@@ -5767,6 +6004,12 @@ name = "vcpkg"
 version = "0.2.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
+
+[[package]]
+name = "vec_map"
+version = "0.8.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f1bddf1187be692e79c5ffeab891132dfb0f236ed36a43c7ed39f1165ee20191"
 
 [[package]]
 name = "vergen"

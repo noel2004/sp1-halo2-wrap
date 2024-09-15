@@ -13,7 +13,7 @@ use snark_verifier_sdk::snark_verifier::{
         gates::{GateChip, GateInstructions, RangeChip, RangeInstructions},
         halo2_proofs::halo2curves::bn256::Fr,
         utils::{
-            bigint_to_fe, biguint_to_fe, bit_length, fe_to_bigint, fe_to_biguint, BigPrimeField,
+            bigint_to_fe, biguint_to_fe, bit_length, fe_to_bigint, BigPrimeField,
         },
         AssignedValue, Context, QuantumCell,
     },

@@ -153,6 +153,11 @@ where
                 let x = f_chip.sub(ctx, felts[&b.0], felts[&c.0]);
                 felts.insert(a.0, x);
             }
+            DslIr::SubFI(a, b, c) => {
+                let tmp = f_chip.load_constant(ctx, c);
+                let x = f_chip.sub(ctx, felts[&b.0], tmp);
+                felts.insert(a.0, x);
+            }            
             DslIr::SubE(a, b, c) => {
                 let x = ext_chip.sub(ctx, exts[&b.0], exts[&c.0]);
                 exts.insert(a.0, x);
@@ -183,6 +188,11 @@ where
             }
             DslIr::MulF(a, b, c) => {
                 let x = f_chip.mul(ctx, felts[&b.0], felts[&c.0]);
+                felts.insert(a.0, x);
+            }
+            DslIr::MulFI(a, b, c) => {
+                let tmp = f_chip.load_constant(ctx, c);
+                let x = f_chip.mul(ctx, felts[&b.0], tmp);
                 felts.insert(a.0, x);
             }
             DslIr::MulE(a, b, c) => {
@@ -362,9 +372,17 @@ where
                         .unwrap(),
                 );
                 exts.insert(b.0, x);
-            },
+            }
             DslIr::ReduceE(_) => {
-                println!("not recognized ReduceE");
+                tracing::debug!("not recognized ReduceE");
+            }
+            DslIr::CycleTracker(_) => {
+
+            }
+            DslIr::CircuitFelt2Var(a, b) => {
+                let val = f_chip.reduce(ctx, felts[&a.0]);
+                vars.insert(b.0, val.value);
+                tracing::debug!("not recognized CircuitFelt2Var");
             }
             _ => panic!("unsupported {:?}", instruction),
         };

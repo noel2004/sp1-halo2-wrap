@@ -7,11 +7,11 @@ edition = "2021"
 p3-baby-bear = { version = "0.1.3-succinct", features = ["nightly-features"] }
 p3-field = "0.1.3-succinct"
 p3-bn254-fr = "0.1.3-succinct"
-sp1-sdk = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0807" }
-sp1-core = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0807" }
-sp1-prover = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0807" }
-sp1-recursion-compiler = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0807" }
-sp1-recursion-circuit = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0807" }
+sp1-sdk = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0830" }
+sp1-stark = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0830" }
+sp1-prover = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0830" }
+sp1-recursion-compiler = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0830" }
+sp1-recursion-circuit = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0830" }
 #snark-verifier-sdk = { git = "https://github.com/scroll-tech/snark-verifier", branch = "axiom-community-edition", default-features = false, features = ["loader_halo2", "halo2-pse", "loader_evm", "revm"]}
 snark-verifier-sdk = { git = "https://github.com/axiom-crypto/snark-verifier", branch = "chore/ruint-pin" }
 zkhash = { git = "https://github.com/HorizenLabs/poseidon2.git", rev = "bb476b9" }
@@ -24,5 +24,14 @@ bincode = "1.3"
 tracing = "0.1"
 
 #following dep is only used for stark adapter
-sp1-recursion-core = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0807" }
-sp1-recursion-program = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0807" }
+sp1-recursion-core = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0830" }
+sp1-recursion-program = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0830" }
+
+# [patch."https://github.com/scroll-tech/sp1.git"]
+# sp1-sdk = { path = "../../sp1/crates/sdk"}
+# sp1-stark = { path = "../../sp1/crates/stark"}
+# sp1-prover = { path = "../../sp1/crates/prover"}
+# sp1-recursion-compiler = { path = "../../sp1/crates/recursion/compiler"}
+# sp1-recursion-circuit = { path = "../../sp1/crates/recursion/circuit"}
+# sp1-recursion-core = { path = "../../sp1/crates/recursion/core"}
+# sp1-recursion-program = { path = "../../sp1/crates/recursion/program"}

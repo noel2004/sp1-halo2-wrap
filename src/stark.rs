@@ -7,10 +7,10 @@ use sp1_recursion_circuit::witness::Witnessable;
 use p3_baby_bear::BabyBear;
 use p3_bn254_fr::Bn254Fr;
 use p3_field::AbstractField;
-use sp1_core::stark::{ShardProof, PROOF_MAX_NUM_PVS};
-use sp1_core::{
+use sp1_stark::{ShardProof, PROOF_MAX_NUM_PVS};
+use sp1_stark::{
     air::MachineAir,
-    stark::{ShardCommitment, StarkGenericConfig, StarkVerifyingKey},
+    ShardCommitment, StarkGenericConfig, StarkVerifyingKey,
 };
 use sp1_recursion_compiler::config::OuterConfig;
 use sp1_recursion_compiler::constraints::{Constraint, ConstraintCompiler};
@@ -123,7 +123,7 @@ pub fn build_wrap_circuit(
     );
     challenger.observe_slice(&mut builder, pv_slice);
 
-    StarkVerifierCircuit::<OuterC, OuterSC>::verify_shard(
+    StarkVerifierCircuit::<OuterC, OuterSC>::verify_shard::<_, 17>(
         &mut builder,
         wrap_vk,
         &outer_machine,

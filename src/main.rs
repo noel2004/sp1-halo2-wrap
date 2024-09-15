@@ -51,4 +51,5 @@ fn main() {
 
     tracing::info!("run halo2 bn254 mock prover");
     mock(22, operations.clone(), witness.clone());
+    tracing::info!("congratulations, mock done!");
 }
