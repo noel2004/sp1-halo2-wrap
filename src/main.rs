@@ -1,4 +1,4 @@
-use sp1_halo2_wrap::{build_wrap_circuit_adapter, mock};
+use sp1_halo2_wrap::{build_wrap_circuit_adapter, mock, prove as snark_prove, keygen as snark_keygen};
 use sp1_prover::{SP1Prover, SP1CoreProof, SP1CoreProofData, SP1ReduceProof};
 use sp1_recursion_circuit::witness::Witnessable;
 use sp1_recursion_compiler::ir::Witness;
@@ -12,9 +12,9 @@ use clap::Parser;
 #[derive(Parser, Debug)]
 #[command(version)]
 struct Args {
-    #[arg(long, default_value_t = true)]
-    preprocess: bool,
     #[arg(long)]
+    preprocess: bool,
+    #[arg(long, default_value_t = true)]
     mockonly: bool,
     #[arg(long)]
     evm_verifier: bool,
@@ -99,7 +99,18 @@ fn main() {
     witness.write_commited_values_digest(commited_values_digest);
     witness.write_vkey_hash(vkey_digest);
 
+    let snark_degree = 22;
     tracing::info!("run halo2 bn254 mock prover");
-    mock(22, operations.clone(), witness.clone());
+    mock(snark_degree, operations.clone(), witness.clone());
     tracing::info!("congratulations, mock done!");
+
+    if !args.mockonly {
+        let (pk, param, bp) = snark_keygen(snark_degree, operations.clone(), witness.clone());
+        let snark = snark_prove(param, bp, &pk, operations, witness);
+
+        let mut fd = File::create("snark_proof.json").unwrap();
+        serde_json::to_writer(&mut fd, &snark).unwrap();
+    }
+
+
 }
