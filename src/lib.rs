@@ -1,7 +1,6 @@
 #[allow(dead_code)]
 mod constraint;
 mod stark;
-mod snark;
 pub use constraint::{constrain_halo2, Halo2State};
 pub use stark::build_wrap_circuit as build_wrap_circuit_adapter;
 
