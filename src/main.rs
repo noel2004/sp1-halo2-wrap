@@ -75,6 +75,10 @@ fn main() {
         prover.wrap_bn254(shrink_proof, Default::default()).unwrap()
     };
 
+    bincode::serialize_into(
+        File::create("proof-processed.bin").expect("failed to open file"), 
+        &wrapped_bn254_proof).expect("saving proof failed");
+
     tracing::info!("verify wrap bn254");
     prover.verify_wrap_bn254(&wrapped_bn254_proof, &vk).unwrap();
 
