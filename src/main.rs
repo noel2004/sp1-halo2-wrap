@@ -14,8 +14,8 @@ use clap::Parser;
 struct Args {
     #[arg(long)]
     preprocess: bool,
-    #[arg(long, default_value_t = true)]
-    mockonly: bool,
+    #[arg(long)]
+    prove: bool,
     #[arg(long)]
     evm_verifier: bool,
 }
@@ -99,12 +99,12 @@ fn main() {
     witness.write_commited_values_digest(commited_values_digest);
     witness.write_vkey_hash(vkey_digest);
 
-    let snark_degree = 22;
+    let snark_degree = 24;
     tracing::info!("run halo2 bn254 mock prover");
     mock(snark_degree, operations.clone(), witness.clone());
     tracing::info!("congratulations, mock done!");
 
-    if !args.mockonly {
+    if args.prove {
         let (pk, param, bp) = snark_keygen(snark_degree, operations.clone(), witness.clone());
         let snark = snark_prove(param, bp, &pk, operations, witness);
 
