@@ -1,9 +1,11 @@
 use sp1_halo2_wrap::{build_wrap_circuit_adapter, mock, prove as snark_prove, keygen as snark_keygen};
-use sp1_prover::{SP1Prover, SP1CoreProof, SP1CoreProofData, SP1ReduceProof};
+use sp1_prover::{SP1Prover, SP1CoreProof, SP1CoreProofData, SP1ReduceProof, utils as prover_utils};
 use sp1_recursion_circuit::witness::Witnessable;
 use sp1_recursion_compiler::ir::Witness;
+use sp1_recursion_core::air::RecursionPublicValues;
 use sp1_sdk::{utils, HashableKey, SP1ProofWithPublicValues};
 
+use std::borrow::Borrow;
 use std::fs::File;
 use std::io::Read;
 
@@ -82,28 +84,33 @@ fn main() {
     tracing::info!("verify wrap bn254");
     prover.verify_wrap_bn254(&wrapped_bn254_proof, &vk).unwrap();
 
+    let pv: &RecursionPublicValues<_> = wrapped_bn254_proof.proof.public_values.as_slice().borrow();
+
     tracing::info!("checking vkey hash babybear");
-    let vk_digest_babybear = wrapped_bn254_proof.sp1_vkey_digest_babybear();
-    assert_eq!(vk_digest_babybear, vk.hash_babybear());
+    assert_eq!(pv.sp1_vk_digest, vk.hash_babybear());
 
     tracing::info!("checking vkey hash bn254");
-    let vk_digest_bn254 = wrapped_bn254_proof.sp1_vkey_digest_bn254();
+    let vk_digest_bn254 = prover_utils::babybears_to_bn254(&pv.sp1_vk_digest);
     assert_eq!(vk_digest_bn254, vk.hash_bn254());
 
     tracing::info!("init witness");
     let mut witness = Witness::default();
-    let vkey_digest = wrapped_bn254_proof.sp1_vkey_digest_bn254();
-    let commited_values_digest = wrapped_bn254_proof.sp1_commited_values_digest_bn254();
+    //let wrap_vk = wrapped_bn254_proof.vk;
+    let (_, wrap_vk) = prover.wrap_keys();
+    let vkey_digest = vk.hash_bn254();
+    let committed_values_digest_bytes = prover_utils::words_to_bytes(&pv.committed_value_digest).try_into().unwrap();
+    let commited_values_digest = prover_utils::babybear_bytes_to_bn254(&committed_values_digest_bytes);
     let proof = wrapped_bn254_proof.proof;
     proof.write(&mut witness);
-    let (_, wrap_vk) = prover.wrap_keys();
+    
+    //let (_, wrap_vk) = prover.wrap_keys();
 
     tracing::info!("build operations");
-    let operations = build_wrap_circuit_adapter(wrap_vk, proof);
+    let operations = build_wrap_circuit_adapter(&wrap_vk, proof);
     witness.write_commited_values_digest(commited_values_digest);
     witness.write_vkey_hash(vkey_digest);
 
-    let snark_degree = 24;
+    let snark_degree = 22;
     tracing::info!("run halo2 bn254 mock prover");
     mock(snark_degree, operations.clone(), witness.clone());
     tracing::info!("congratulations, mock done!");
