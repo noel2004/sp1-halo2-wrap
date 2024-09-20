@@ -64,11 +64,17 @@ fn main() {
             _ => panic!("unexpected proof type"),
         };
 
+        let pv: &RecursionPublicValues<_> = compressed_proof.proof.public_values.as_slice().borrow();
+        println!("public v {:?}", pv.committed_value_digest);
+
         tracing::info!("verify compressed proof");
         prover.verify_compressed(&compressed_proof, &vk).unwrap();
 
         tracing::info!("shrink");
         let shrink_proof = prover.shrink(compressed_proof, Default::default()).unwrap();
+
+        let pv: &RecursionPublicValues<_> = shrink_proof.proof.public_values.as_slice().borrow();
+        println!("public v {:?}", pv.committed_value_digest);
 
         tracing::info!("verify shrink");
         prover.verify_shrink(&shrink_proof, &vk).unwrap();
@@ -85,6 +91,7 @@ fn main() {
     prover.verify_wrap_bn254(&wrapped_bn254_proof, &vk).unwrap();
 
     let pv: &RecursionPublicValues<_> = wrapped_bn254_proof.proof.public_values.as_slice().borrow();
+    println!("public v {:?}", pv.committed_value_digest);
 
     tracing::info!("checking vkey hash babybear");
     assert_eq!(pv.sp1_vk_digest, vk.hash_babybear());
