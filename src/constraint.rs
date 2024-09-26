@@ -81,7 +81,7 @@ where
     let mut exts = HashMap::<u32, AssignedBabyBearExt4>::new();
 
     let mut vkey_hash = None;
-    let mut committed_values_digest = None;
+    let mut committed_values_bytes = Vec::new();
 
     // Convert from p3 Fr to halo2 Fr
     // Expect to use this when F is also Fr
@@ -360,8 +360,11 @@ where
                 vkey_hash = Some(vars[&a.0]);
             }
             DslIr::CircuitCommitCommitedValuesDigest(a) => {
-                assert!(committed_values_digest.is_none());
-                committed_values_digest = Some(vars[&a.0]);
+                // this inst would be call 32 bytes and we construct an array for hash
+
+                //assert!(committed_values_digest.is_none());
+                //committed_values_digest = Some(vars[&a.0]);
+                committed_values_bytes.push(vars[&a.0]);
             }
             DslIr::CircuitFelts2Ext(a, b) => {
                 let x = AssignedBabyBearExt4(
@@ -387,7 +390,9 @@ where
             _ => panic!("unsupported {:?}", instruction),
         };
     }
-    let vkey_hash = vkey_hash.unwrap_or_else(|| ctx.load_zero());
-    let committed_values_digest = committed_values_digest.unwrap_or_else(|| ctx.load_zero());
-    halo2_state.builder.assigned_instances = vec![vec![vkey_hash, committed_values_digest]];
+    let _vkey_hash = vkey_hash.unwrap_or_else(|| ctx.load_zero());
+    // TODO: constraint vk as constant
+    assert_eq!(committed_values_bytes.len(), 32);
+    // let committed_values_digest = committed_values_digest.unwrap_or_else(|| ctx.load_zero());
+    halo2_state.builder.assigned_instances = vec![committed_values_bytes];
 }

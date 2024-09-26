@@ -1,14 +1,15 @@
 use std::borrow::Borrow;
 
+use itertools::Itertools;
 // use sp1_recursion_circuit::poseidon2::Poseidon2CircuitBuilder;
 use p3_baby_bear::BabyBear;
 use p3_bn254_fr::Bn254Fr;
 use p3_field::AbstractField;
 use sp1_recursion_circuit::types::OuterDigestVariable;
-use sp1_recursion_circuit::utils::{babybear_bytes_to_bn254, babybears_to_bn254, words_to_bytes};
+use sp1_recursion_circuit::utils::{babybears_to_bn254, words_to_bytes};
 use sp1_recursion_circuit::witness::Witnessable;
 use sp1_recursion_compiler::config::OuterConfig;
-use sp1_recursion_compiler::ir::{Builder, Config, Ext, Felt, Var};
+use sp1_recursion_compiler::ir::{Builder, Config, Ext, Felt};
 use sp1_recursion_compiler::ir::{DslIr, Usize, Witness};
 use sp1_recursion_compiler::prelude::TracedVec;
 use sp1_recursion_core::air::RecursionPublicValues;
@@ -46,11 +47,6 @@ pub fn build_wrap_circuit(
     template_proof.write(&mut witness);
     let proof = template_proof.read(&mut builder);
 
-    let commited_values_digest = Bn254Fr::zero().read(&mut builder);
-    builder.commit_commited_values_digest_circuit(commited_values_digest);
-    let vkey_hash = Bn254Fr::zero().read(&mut builder);
-    builder.commit_vkey_hash_circuit(vkey_hash);
-
     // Validate public values
     let mut pv_elements = Vec::new();
     for i in 0..PROOF_MAX_NUM_PVS {
@@ -59,6 +55,22 @@ pub fn build_wrap_circuit(
     }
 
     let pv: &RecursionPublicValues<_> = pv_elements.as_slice().borrow();
+
+    // Convert pv.committed_value_digest into Bn254
+    let pv_committed_values_digest_bytes: [Felt<_>; 32] =
+        words_to_bytes(&pv.committed_value_digest)
+            .try_into()
+            .unwrap();
+
+    //Bn254Fr::zero().read(&mut builder);
+    let commited_values_digest_bytes = pv_committed_values_digest_bytes.map(|_| {
+        let digest_byte = builder.witness_var();
+        builder.commit_commited_values_digest_circuit(digest_byte);
+        digest_byte
+    });
+    let vkey_hash = Bn254Fr::zero().read(&mut builder);
+    builder.commit_vkey_hash_circuit(vkey_hash);
+    tracing::info!("assigned var {} after vkhash", vkey_hash.0);
 
     let one_felt: Felt<_> = builder.constant(BabyBear::one());
     // Proof must be complete. In the reduce program, this will ensure that the SP1 proof has been
@@ -70,16 +82,20 @@ pub fn build_wrap_circuit(
     // Vkey hash must match the witnessed commited_values_digest that we are committing to.
     builder.assert_var_eq(pv_vkey_hash, vkey_hash);
 
-    // Convert pv.committed_value_digest into Bn254
-    let pv_committed_values_digest_bytes: [Felt<_>; 32] =
-        words_to_bytes(&pv.committed_value_digest)
-            .try_into()
-            .unwrap();
-    let pv_committed_values_digest: Var<_> =
-        babybear_bytes_to_bn254(&mut builder, &pv_committed_values_digest_bytes);
+    // Constraint each commited value bytes
+    for (f, v) in pv_committed_values_digest_bytes
+        .into_iter()
+        .zip_eq(commited_values_digest_bytes)
+    {
+        let f_v = builder.felt2var_circuit(f);
+        builder.assert_var_eq(v, f_v);
+    }
+
+    //let pv_committed_values_digest: Var<_> =
+    //    babybear_bytes_to_bn254(&mut builder, &pv_committed_values_digest_bytes);
 
     // Committed values digest must match the witnessed one that we are committing to.
-    builder.assert_var_eq(pv_committed_values_digest, commited_values_digest);
+    // builder.assert_var_eq(pv_committed_values_digest, commited_values_digest);
 
     let chips = outer_machine
         .shard_chips_ordered(&template_proof.chip_ordering)

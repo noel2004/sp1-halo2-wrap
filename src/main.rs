@@ -1,5 +1,10 @@
-use sp1_halo2_wrap::{build_wrap_circuit_adapter, mock, prove as snark_prove, keygen as snark_keygen};
-use sp1_prover::{SP1Prover, SP1CoreProof, SP1CoreProofData, SP1ReduceProof, utils as prover_utils};
+use p3_field::AbstractField;
+use sp1_halo2_wrap::{
+    build_wrap_circuit_adapter, keygen as snark_keygen, mock, prove as snark_prove,
+};
+use sp1_prover::{
+    utils as prover_utils, SP1CoreProof, SP1CoreProofData, SP1Prover, SP1ReduceProof,
+};
 use sp1_recursion_circuit::witness::Witnessable;
 use sp1_recursion_compiler::ir::Witness;
 use sp1_recursion_core::air::RecursionPublicValues;
@@ -42,15 +47,15 @@ fn main() {
     let wrapped_bn254_proof = if !args.preprocess {
         bincode::deserialize(&bytes).unwrap()
     } else {
-        let sp1_proof : SP1ProofWithPublicValues = bincode::deserialize(&bytes).unwrap();
+        let sp1_proof: SP1ProofWithPublicValues = bincode::deserialize(&bytes).unwrap();
         tracing::info!("detect sp1 proof {}", sp1_proof.sp1_version);
-        // disassemble the proof 
+        // disassemble the proof
         let stdin = sp1_proof.stdin;
         let public_values = sp1_proof.public_values;
         let proof = sp1_proof.proof;
 
         let compressed_proof = match proof {
-            sp1_sdk::SP1Proof::Compressed(proof) => SP1ReduceProof {proof},
+            sp1_sdk::SP1Proof::Compressed(proof) => SP1ReduceProof { proof },
             sp1_sdk::SP1Proof::Core(proof) => {
                 tracing::info!("compress sp1 core proof");
                 let rewrap_core_proof = SP1CoreProof {
@@ -59,22 +64,18 @@ fn main() {
                     public_values,
                     cycles: 0, // should not be used ...
                 };
-                prover.compress(&vk, rewrap_core_proof, Vec::new(), Default::default()).unwrap()
+                prover
+                    .compress(&vk, rewrap_core_proof, Vec::new(), Default::default())
+                    .unwrap()
             }
             _ => panic!("unexpected proof type"),
         };
-
-        let pv: &RecursionPublicValues<_> = compressed_proof.proof.public_values.as_slice().borrow();
-        println!("public v {:?}", pv.committed_value_digest);
 
         tracing::info!("verify compressed proof");
         prover.verify_compressed(&compressed_proof, &vk).unwrap();
 
         tracing::info!("shrink");
         let shrink_proof = prover.shrink(compressed_proof, Default::default()).unwrap();
-
-        let pv: &RecursionPublicValues<_> = shrink_proof.proof.public_values.as_slice().borrow();
-        println!("public v {:?}", pv.committed_value_digest);
 
         tracing::info!("verify shrink");
         prover.verify_shrink(&shrink_proof, &vk).unwrap();
@@ -84,14 +85,15 @@ fn main() {
     };
 
     bincode::serialize_into(
-        File::create("proof-processed.bin").expect("failed to open file"), 
-        &wrapped_bn254_proof).expect("saving proof failed");
+        File::create("proof-processed.bin").expect("failed to open file"),
+        &wrapped_bn254_proof,
+    )
+    .expect("saving proof failed");
 
     tracing::info!("verify wrap bn254");
     prover.verify_wrap_bn254(&wrapped_bn254_proof, &vk).unwrap();
 
     let pv: &RecursionPublicValues<_> = wrapped_bn254_proof.proof.public_values.as_slice().borrow();
-    println!("public v {:?}", pv.committed_value_digest);
 
     tracing::info!("checking vkey hash babybear");
     assert_eq!(pv.sp1_vk_digest, vk.hash_babybear());
@@ -100,22 +102,31 @@ fn main() {
     let vk_digest_bn254 = prover_utils::babybears_to_bn254(&pv.sp1_vk_digest);
     assert_eq!(vk_digest_bn254, vk.hash_bn254());
 
+    let committed_values_digest_bytes = prover_utils::words_to_bytes(&pv.committed_value_digest);
+    // let commited_values_digest = prover_utils::babybear_bytes_to_bn254(&committed_values_digest_bytes);
+
     tracing::info!("init witness");
     let mut witness = Witness::default();
     //let wrap_vk = wrapped_bn254_proof.vk;
     let (_, wrap_vk) = prover.wrap_keys();
     let vkey_digest = vk.hash_bn254();
-    let committed_values_digest_bytes = prover_utils::words_to_bytes(&pv.committed_value_digest).try_into().unwrap();
-    let commited_values_digest = prover_utils::babybear_bytes_to_bn254(&committed_values_digest_bytes);
     let proof = wrapped_bn254_proof.proof;
     proof.write(&mut witness);
-    
+
     //let (_, wrap_vk) = prover.wrap_keys();
 
     tracing::info!("build operations");
-    let operations = build_wrap_circuit_adapter(&wrap_vk, proof);
-    witness.write_commited_values_digest(commited_values_digest);
+    let operations = build_wrap_circuit_adapter(wrap_vk, proof);
+    // witness.write_commited_values_digest(commited_values_digest);
+    for bv in committed_values_digest_bytes {
+        use p3_field::PrimeField32;
+        // note the commited_values_digest in Witness is useless
+        witness.write_commited_values_digest(p3_bn254_fr::Bn254Fr::from_canonical_u32(
+            bv.as_canonical_u32(),
+        ));
+    }
     witness.write_vkey_hash(vkey_digest);
+    tracing::info!("witness vars {} after vkhash", witness.vars.len());
 
     let snark_degree = 22;
     tracing::info!("run halo2 bn254 mock prover");
@@ -129,6 +140,4 @@ fn main() {
         let mut fd = File::create("snark_proof.json").unwrap();
         serde_json::to_writer(&mut fd, &snark).unwrap();
     }
-
-
 }
