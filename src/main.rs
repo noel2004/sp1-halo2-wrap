@@ -134,7 +134,15 @@ fn main() {
     tracing::info!("congratulations, mock done!");
 
     if args.prove {
+        use snark_verifier_sdk::snark_verifier::halo2_base::halo2_proofs::SerdeFormat;
+
+        tracing::info!("start proving");
         let (pk, param, bp) = snark_keygen(snark_degree, operations.clone(), witness.clone());
+
+        let mut fd = File::create("sp1_vk.json").unwrap();
+        pk.get_vk().write(&mut fd, SerdeFormat::Processed).unwrap();
+        tracing::info!("dumped vk as sp1_vk.json (format: Processed)");
+
         let snark = snark_prove(param, bp, &pk, operations, witness);
 
         let mut fd = File::create("snark_proof.json").unwrap();
