@@ -4,27 +4,23 @@ mod poseidon2_perm;
 
 use baby_bear::*;
 use core::fmt::Debug;
+use halo2_base::{
+    gates::{circuit::builder::BaseCircuitBuilder, GateInstructions},
+    halo2_proofs::halo2curves::bn256::Fr,
+    utils::{biguint_to_fe, ScalarField},
+};
 use itertools::Itertools;
 use p3_baby_bear::BabyBear;
 use p3_bn254_fr::Bn254Fr;
 use p3_field::ExtensionField;
-use poseidon2_perm::*;
-//use p3_field::Field;
 use p3_field::PrimeField;
-//use serde::{Deserialize, Serialize};
-use snark_verifier_sdk::snark_verifier::halo2_base::gates::circuit::builder::BaseCircuitBuilder;
-use snark_verifier_sdk::snark_verifier::halo2_base::gates::GateInstructions;
-use snark_verifier_sdk::snark_verifier::halo2_base::halo2_proofs::halo2curves::bn256::Fr;
-use snark_verifier_sdk::snark_verifier::halo2_base::utils::biguint_to_fe;
-use snark_verifier_sdk::snark_verifier::halo2_base::utils::ScalarField;
-use snark_verifier_sdk::snark_verifier::util::arithmetic::PrimeField as _;
-use std::collections::HashMap;
-use std::sync::Arc;
-
+use poseidon2_perm::*;
+use snark_verifier::util::arithmetic::PrimeField as _;
 use sp1_recursion_compiler::{
     ir::{Config, DslIr},
     prelude::{TracedVec, Witness},
 };
+use std::{collections::HashMap, sync::Arc};
 
 #[derive(Debug, Clone, Default)]
 pub struct Halo2State<C: Config> {

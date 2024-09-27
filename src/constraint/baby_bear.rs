@@ -1,5 +1,9 @@
-use std::sync::Arc;
-
+use halo2_base::{
+    gates::{flex_gate::FlexGateConfig, range::RangeConfig, GateInstructions, RangeInstructions},
+    halo2_proofs::halo2curves::bn256::Fr,
+    utils::{bigint_to_fe, biguint_to_fe, bit_length, fe_to_bigint, BigPrimeField},
+    AssignedValue, Context, QuantumCell,
+};
 use itertools::Itertools;
 use num_bigint::{BigInt, BigUint};
 use num_integer::Integer;
@@ -8,15 +12,8 @@ use p3_field::{
     extension::BinomialExtensionField, AbstractExtensionField, AbstractField, Field, PrimeField32,
     PrimeField64,
 };
-use snark_verifier_sdk::snark_verifier::{
-    halo2_base::{
-        gates::{GateChip, GateInstructions, RangeChip, RangeInstructions},
-        halo2_proofs::halo2curves::bn256::Fr,
-        utils::{bigint_to_fe, biguint_to_fe, bit_length, fe_to_bigint, BigPrimeField},
-        AssignedValue, Context, QuantumCell,
-    },
-    util::arithmetic::{Field as _, PrimeField as _},
-};
+use snark_verifier::util::arithmetic::{Field as _, PrimeField as _};
+use std::sync::Arc;
 
 #[derive(Copy, Clone, Debug)]
 pub struct AssignedBabyBear {
@@ -27,7 +24,7 @@ pub struct AssignedBabyBear {
 
 impl AssignedBabyBear {
     pub fn to_baby_bear(&self) -> BabyBear {
-        let mut b_int = fe_to_bigint(self.value.value()) % BabyBear::ORDER_U32;
+        let mut b_int = fe_to_bigint(&self.value.value()) % BabyBear::ORDER_U32;
         if b_int < BigInt::from(0) {
             b_int += BabyBear::ORDER_U32;
         }
@@ -212,7 +209,7 @@ where
 {
     let a = a.into();
     let b = b.into();
-    let a_val = fe_to_bigint(a.value());
+    let a_val = fe_to_bigint(&a.value());
     let (div, rem) = a_val.div_mod_floor(&b.clone().into());
     let [div, rem] = [div, rem].map(|v| bigint_to_fe(&v));
     ctx.assign_region(

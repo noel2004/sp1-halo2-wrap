@@ -4,29 +4,24 @@ mod stark;
 pub use constraint::{constrain_halo2, Halo2State};
 pub use stark::build_wrap_circuit as build_wrap_circuit_adapter;
 
-use std::{fmt::Debug, fs::File, path::Path};
-
+use halo2_base::{
+    gates::{
+        circuit::{builder::BaseCircuitBuilder, BaseCircuitParams, CircuitBuilderStage},
+        flex_gate::MultiPhaseThreadBreakPoints,
+    },
+    halo2_proofs::{
+        dev::MockProver,
+        halo2curves::bn256::{Fr, G1Affine},
+        plonk::ProvingKey,
+    },
+    utils::fs::read_params,
+};
 use p3_baby_bear::BabyBear;
 use p3_bn254_fr::Bn254Fr;
 use p3_field::extension::BinomialExtensionField;
-use snark_verifier_sdk::{
-    gen_pk,
-    halo2::gen_snark_shplonk,
-    snark_verifier::halo2_base::{
-        gates::{
-            circuit::{builder::BaseCircuitBuilder, BaseCircuitParams, CircuitBuilderStage},
-            flex_gate::MultiPhaseThreadBreakPoints,
-        },
-        halo2_proofs::{
-            dev::MockProver,
-            halo2curves::bn256::{Fr, G1Affine},
-            plonk::ProvingKey,
-        },
-        utils::fs::read_params,
-    },
-    CircuitExt, Snark,
-};
+use snark_verifier_sdk::{gen_pk, gen_snark_shplonk, CircuitExt, Snark};
 use sp1_recursion_compiler::ir::{Config, DslIr, TracedVec, Witness};
+use std::{fmt::Debug, fs::File, path::Path};
 
 fn builder(stage: CircuitBuilderStage, k: usize) -> BaseCircuitBuilder<Fr> {
     BaseCircuitBuilder::from_stage(stage)
@@ -52,6 +47,12 @@ fn populate<
     constrain_halo2(&mut state, operations);
 
     state.builder
+}
+
+fn gen_rng() -> impl rand::Rng + Send {
+    use rand::SeedableRng;
+    let seed = [0u8; 16];
+    rand_xorshift::XorShiftRng::from_seed(seed)
 }
 
 /// Executes the prover in testing mode with a circuit definition and witness.
@@ -127,5 +128,7 @@ pub fn prove<
     let builder = populate(builder, operations, witness);
 
     let params = read_params(k as u32);
-    gen_snark_shplonk(&params, pk, builder, None::<&str>)
+    let mut rng = gen_rng();
+    gen_snark_shplonk(&params, pk, builder, &mut rng, None::<&str>)
+        .expect("gen_snark_shplonk: should be OK")
 }

@@ -1,6 +1,6 @@
 //! Halo2 implementation of poseidon2 perm for Bn254Fr
 //! sbox degree 5
-use snark_verifier_sdk::snark_verifier::halo2_base::{
+use halo2_base::{
     gates::GateInstructions, safe_types::SafeBool, utils::ScalarField, AssignedValue, Context,
     QuantumCell::Constant,
 };

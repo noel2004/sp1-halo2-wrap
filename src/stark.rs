@@ -1,26 +1,29 @@
-use std::borrow::Borrow;
-
 use itertools::Itertools;
-// use sp1_recursion_circuit::poseidon2::Poseidon2CircuitBuilder;
 use p3_baby_bear::BabyBear;
 use p3_bn254_fr::Bn254Fr;
 use p3_field::AbstractField;
-use sp1_recursion_circuit::types::OuterDigestVariable;
-use sp1_recursion_circuit::utils::{babybears_to_bn254, words_to_bytes};
-use sp1_recursion_circuit::witness::Witnessable;
-use sp1_recursion_compiler::config::OuterConfig;
-use sp1_recursion_compiler::ir::{Builder, Config, Ext, Felt};
-use sp1_recursion_compiler::ir::{DslIr, Usize, Witness};
-use sp1_recursion_compiler::prelude::TracedVec;
-use sp1_recursion_core::air::RecursionPublicValues;
-use sp1_recursion_core::stark::config::BabyBearPoseidon2Outer;
-use sp1_recursion_core::stark::RecursionAirWideDeg17;
+use sp1_recursion_circuit::{
+    challenger::MultiField32ChallengerVariable,
+    stark::StarkVerifierCircuit,
+    types::OuterDigestVariable,
+    utils::{babybears_to_bn254, words_to_bytes},
+    witness::Witnessable,
+};
+use sp1_recursion_compiler::{
+    config::OuterConfig,
+    ir::{Builder, Config, DslIr, Ext, Felt, Usize, Witness},
+    prelude::TracedVec,
+};
+use sp1_recursion_core::{
+    air::RecursionPublicValues,
+    stark::{config::BabyBearPoseidon2Outer, RecursionAirWideDeg17},
+};
 use sp1_recursion_program::types::QuotientDataValues;
-use sp1_stark::{air::MachineAir, ShardCommitment, StarkGenericConfig, StarkVerifyingKey};
-use sp1_stark::{ShardProof, PROOF_MAX_NUM_PVS};
-
-use sp1_recursion_circuit::challenger::MultiField32ChallengerVariable;
-use sp1_recursion_circuit::stark::StarkVerifierCircuit;
+use sp1_stark::{
+    air::MachineAir, ShardCommitment, ShardProof, StarkGenericConfig, StarkVerifyingKey,
+    PROOF_MAX_NUM_PVS,
+};
+use std::borrow::Borrow;
 
 type OuterSC = BabyBearPoseidon2Outer;
 type OuterF = <BabyBearPoseidon2Outer as StarkGenericConfig>::Val;
