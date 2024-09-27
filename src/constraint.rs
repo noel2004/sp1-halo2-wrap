@@ -1,20 +1,22 @@
 #[allow(clippy::wrong_self_convention)]
 mod baby_bear;
-mod poseidon2_perm;
+// dbg: rohit
+// mod poseidon2_perm;
 
 use baby_bear::*;
 use core::fmt::Debug;
 use halo2_base::{
     gates::{circuit::builder::BaseCircuitBuilder, GateInstructions},
     halo2_proofs::halo2curves::bn256::Fr,
-    utils::{biguint_to_fe, ScalarField},
+    utils::biguint_to_fe,
 };
 use itertools::Itertools;
 use p3_baby_bear::BabyBear;
 use p3_bn254_fr::Bn254Fr;
 use p3_field::ExtensionField;
 use p3_field::PrimeField;
-use poseidon2_perm::*;
+// dbg: rohit
+// use poseidon2_perm::*;
 use snark_verifier::util::arithmetic::PrimeField as _;
 use sp1_recursion_compiler::{
     ir::{Config, DslIr},
@@ -225,7 +227,7 @@ where
             }
             DslIr::CircuitNum2BitsV(value, bits, output) => {
                 let shortened_bits = bits.min(Fr::NUM_BITS as usize);
-                let mut x = gate.num_to_bits(ctx, vars[&value.0], shortened_bits);
+                let mut x = gate.num_to_bits(ctx, &vars[&value.0], shortened_bits);
                 let zero = ctx.load_zero();
                 x.resize(bits, zero);
                 for (o, x) in output.into_iter().zip_eq(x) {
@@ -234,12 +236,14 @@ where
             }
             DslIr::CircuitNum2BitsF(value, output) => {
                 let val = f_chip.reduce(ctx, felts[&value.0]);
-                let x = gate.num_to_bits(ctx, val.value, 32); // C::F::bits());
+                let x = gate.num_to_bits(ctx, &val.value, 32); // C::F::bits());
                 assert!(output.len() <= x.len());
                 for (o, x) in output.into_iter().zip(x) {
                     vars.insert(o.0, x);
                 }
             }
+            // dbg: rohit
+            /*
             DslIr::CircuitPoseidon2Permute(state_vars) => {
                 use zkhash::ark_ff::{BigInteger, PrimeField as _};
                 use zkhash::fields::bn256::FpBN256 as ark_FpBN256;
@@ -290,6 +294,7 @@ where
                     *vars.get_mut(&v.0).unwrap() = state.s[i];
                 }
             }
+            */
             DslIr::CircuitSelectV(cond, a, b, out) => {
                 let x = gate.select(ctx, vars[&a.0], vars[&b.0], vars[&cond.0]);
                 vars.insert(out.0, x);
@@ -311,7 +316,7 @@ where
                 ctx.constrain_equal(&vars[&a.0], &vars[&b.0]);
             }
             DslIr::AssertEqVI(a, b) => {
-                gate.assert_is_const(ctx, &vars[&a.0], &convert_fr(&b));
+                gate.assert_is_const(ctx, &vars[&a.0], convert_fr(&b));
             }
             DslIr::AssertEqF(a, b) => {
                 f_chip.assert_equal(ctx, felts[&a.0], felts[&b.0]);

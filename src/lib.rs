@@ -19,7 +19,7 @@ use halo2_base::{
 use p3_baby_bear::BabyBear;
 use p3_bn254_fr::Bn254Fr;
 use p3_field::extension::BinomialExtensionField;
-use snark_verifier_sdk::{gen_pk, gen_snark_shplonk, CircuitExt, Snark};
+use snark_verifier_sdk::{gen_pk, gen_snark_shplonk, Snark};
 use sp1_recursion_compiler::ir::{Config, DslIr, TracedVec, Witness};
 use std::{fmt::Debug, fs::File, path::Path};
 

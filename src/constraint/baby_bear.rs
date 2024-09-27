@@ -1,6 +1,9 @@
 use halo2_base::{
     gates::{flex_gate::FlexGateConfig, range::RangeConfig, GateInstructions, RangeInstructions},
-    halo2_proofs::halo2curves::bn256::Fr,
+    halo2_proofs::{
+        circuit::{value_dev, Value},
+        halo2curves::bn256::Fr,
+    },
     utils::{bigint_to_fe, biguint_to_fe, bit_length, fe_to_bigint, BigPrimeField},
     AssignedValue, Context, QuantumCell,
 };
@@ -12,11 +15,18 @@ use p3_field::{
     extension::BinomialExtensionField, AbstractExtensionField, AbstractField, Field, PrimeField32,
     PrimeField64,
 };
-use snark_verifier::util::arithmetic::{Field as _, PrimeField as _};
+use snark_verifier::util::arithmetic::Field as _;
 use std::sync::Arc;
+
+impl From<AssignedBabyBear> for QuantumCell<Fr> {
+    fn from(value: AssignedBabyBear) -> Self {
+        QuantumCell::Existing(value.value)
+    }
+}
 
 #[derive(Copy, Clone, Debug)]
 pub struct AssignedBabyBear {
+    /// The value assigned in native field Fr.
     pub value: AssignedValue<Fr>,
     /// The value is guaranteed to be less than 2^max_bits.
     pub max_bits: usize,
@@ -24,7 +34,8 @@ pub struct AssignedBabyBear {
 
 impl AssignedBabyBear {
     pub fn to_baby_bear(&self) -> BabyBear {
-        let mut b_int = fe_to_bigint(&self.value.value()) % BabyBear::ORDER_U32;
+        let fr_value = value_dev::unwrap_value(self.value.value());
+        let mut b_int = fe_to_bigint(fr_value) % BabyBear::ORDER_U32;
         if b_int < BigInt::from(0) {
             b_int += BabyBear::ORDER_U32;
         }
@@ -33,35 +44,40 @@ impl AssignedBabyBear {
 }
 
 pub struct BabyBearChip {
-    pub range: Arc<RangeChip<Fr>>,
+    pub range: RangeConfig<Fr>,
 }
 
 impl BabyBearChip {
-    pub fn new(range_chip: Arc<RangeChip<Fr>>) -> Self {
-        BabyBearChip { range: range_chip }
+    pub fn new(range: RangeConfig<Fr>) -> Self {
+        BabyBearChip { range }
     }
 
-    pub fn gate(&self) -> &GateChip<Fr> {
+    pub fn gate(&self) -> &FlexGateConfig<Fr> {
         self.range.gate()
     }
 
     pub fn load_witness(&self, ctx: &mut Context<Fr>, value: BabyBear) -> AssignedBabyBear {
-        let value = ctx.load_witness(Fr::from(PrimeField64::as_canonical_u64(&value)));
-        self.range.range_check(ctx, value, 31);
+        let witness = Value::known(Fr::from(PrimeField64::as_canonical_u64(&value)));
+        let assigned_value = self.gate().load_witness(ctx, witness);
+        self.range.range_check(ctx, &assigned_value, 31);
         AssignedBabyBear {
-            value,
+            value: assigned_value,
             max_bits: 31,
         }
     }
 
     pub fn load_constant(&self, ctx: &mut Context<Fr>, value: BabyBear) -> AssignedBabyBear {
         let max_bits = bit_length(value.as_canonical_u64());
-        let value = ctx.load_constant(Fr::from(PrimeField64::as_canonical_u64(&value)));
-        AssignedBabyBear { value, max_bits }
+        let constant = Fr::from(PrimeField64::as_canonical_u64(&value));
+        let assigned_value = self.gate().load_constant(ctx, constant);
+        AssignedBabyBear {
+            value: assigned_value,
+            max_bits,
+        }
     }
 
     pub fn reduce(&self, ctx: &mut Context<Fr>, a: AssignedBabyBear) -> AssignedBabyBear {
-        let (_, r) = signed_div_mod(&self.range, ctx, a.value, BabyBear::ORDER_U32, a.max_bits);
+        let (_, r) = signed_div_mod(&self.range, ctx, a, BabyBear::ORDER_U32, a.max_bits);
         let r = AssignedBabyBear {
             value: r,
             max_bits: 31,
@@ -76,7 +92,7 @@ impl BabyBearChip {
         a: AssignedBabyBear,
         b: AssignedBabyBear,
     ) -> AssignedBabyBear {
-        let value = self.gate().add(ctx, a.value, b.value);
+        let value = self.gate().add(ctx, a, b);
         let max_bits = a.max_bits.max(b.max_bits) + 1;
 
         let mut c = AssignedBabyBear { value, max_bits };
@@ -87,7 +103,7 @@ impl BabyBearChip {
     }
 
     pub fn neg(&self, ctx: &mut Context<Fr>, a: AssignedBabyBear) -> AssignedBabyBear {
-        let value = self.gate().neg(ctx, a.value);
+        let value = self.gate().neg(ctx, a);
         AssignedBabyBear {
             value,
             max_bits: a.max_bits,
@@ -100,7 +116,7 @@ impl BabyBearChip {
         a: AssignedBabyBear,
         b: AssignedBabyBear,
     ) -> AssignedBabyBear {
-        let value = self.gate().sub(ctx, a.value, b.value);
+        let value = self.gate().sub(ctx, a, b);
         let max_bits = a.max_bits.max(b.max_bits) + 1;
 
         let mut c = AssignedBabyBear { value, max_bits };
@@ -125,7 +141,7 @@ impl BabyBearChip {
                 b = self.reduce(ctx, b);
             }
         }
-        let value = self.gate().mul(ctx, a.value, b.value);
+        let value = self.gate().mul(ctx, a, b);
         let max_bits = a.max_bits + b.max_bits;
 
         let mut c = AssignedBabyBear { value, max_bits };
@@ -144,8 +160,8 @@ impl BabyBearChip {
     ) -> AssignedBabyBear {
         let b_val = b.to_baby_bear();
         let b_inv = b_val.try_inverse().unwrap();
-
         let c = self.load_witness(ctx, a.to_baby_bear() * b_inv);
+
         // constraint a = b * c (mod p)
         if a.max_bits >= Fr::CAPACITY as usize - 1 {
             a = self.reduce(ctx, a);
@@ -153,10 +169,17 @@ impl BabyBearChip {
         if b.max_bits + c.max_bits >= Fr::CAPACITY as usize - 1 {
             b = self.reduce(ctx, b);
         }
-        let diff = self.gate().sub_mul(ctx, a.value, b.value, c.value);
+        let product = self.gate().mul(ctx, b, c);
+        let diff = self.gate().sub(ctx, a, QuantumCell::Existing(product));
         let max_bits = a.max_bits.max(b.max_bits + c.max_bits) + 1;
-        let (_, r) = signed_div_mod(&self.range, ctx, diff, BabyBear::ORDER_U32, max_bits);
-        self.gate().assert_is_const(ctx, &r, &Fr::ZERO);
+        let (_, r) = signed_div_mod(
+            &self.range,
+            ctx,
+            QuantumCell::Existing(diff),
+            BabyBear::ORDER_U32,
+            max_bits,
+        );
+        self.gate().assert_is_const(ctx, &r, Fr::ZERO);
         debug_assert_eq!(c.to_baby_bear(), a.to_baby_bear() / b.to_baby_bear());
         c
     }
@@ -168,7 +191,7 @@ impl BabyBearChip {
         a: AssignedBabyBear,
         b: AssignedBabyBear,
     ) -> AssignedBabyBear {
-        let value = self.gate().select(ctx, a.value, b.value, cond);
+        let value = self.gate().select(ctx, a, b, QuantumCell::Existing(cond));
         let max_bits = a.max_bits.max(b.max_bits);
         AssignedBabyBear { value, max_bits }
     }
@@ -176,8 +199,8 @@ impl BabyBearChip {
     pub fn assert_zero(&self, ctx: &mut Context<Fr>, a: AssignedBabyBear) {
         debug_assert_eq!(a.to_baby_bear(), BabyBear::zero());
         assert!(a.max_bits < Fr::CAPACITY as usize);
-        let (_, r) = signed_div_mod(&self.range, ctx, a.value, BabyBear::ORDER_U32, a.max_bits);
-        self.gate().assert_is_const(ctx, &r, &Fr::ZERO);
+        let (_, r) = signed_div_mod(&self.range, ctx, a, BabyBear::ORDER_U32, a.max_bits);
+        self.gate().assert_is_const(ctx, &r, Fr::ZERO);
     }
 
     pub fn assert_equal(&self, ctx: &mut Context<Fr>, a: AssignedBabyBear, b: AssignedBabyBear) {
@@ -189,49 +212,63 @@ impl BabyBearChip {
 
 /// Constrains and returns `(c, r)` such that `a = b * c + r`.
 ///
-/// * a: [QuantumCell] value to divide
-/// * b: [BigUint] value to divide by
-/// * a_num_bits: number of bits needed to represent the absolute value of `a`
+/// * dividend: [QuantumCell] value to divide
+/// * divisor: [BigUint] value to divide by
+/// * dividend_num_bits: number of bits needed to represent the absolute value of `dividend`
 ///
 /// ## Assumptions
-/// * `b != 0` and that `abs(a) < 2^a_max_bits`
-/// * `a_max_bits < F::CAPACITY = F::NUM_BITS - 1`
-///   * Unsafe behavior if `a_max_bits >= F::CAPACITY`
+/// * `divisor != 0` and that `abs(dividend) < 2^dividend_max_bits`
+/// * `dividend_max_bits < F::CAPACITY = F::NUM_BITS - 1`
+///   * Unsafe behavior if `dividend_max_bits >= F::CAPACITY`
+///
+/// The underlying [`FlexGateConfig`] uses the [`BasicGateConfig`] which is a single plonk gate:
+/// q * (a + b * c - d) = 0
+///
+/// - `q` is enabled to enforce the above relation.
+/// - `a` is in fact the `remainder`
+/// - `b` is in fact the `quotient`
+/// - `c` is in fact the `divisor`
+/// - `d` is in fact the `dividend`
 fn signed_div_mod<F>(
-    range: &RangeChip<F>,
+    range: &RangeConfig<F>,
     ctx: &mut Context<F>,
-    a: impl Into<QuantumCell<F>>,
-    b: impl Into<BigUint>,
-    a_num_bits: usize,
+    dividend: impl Into<QuantumCell<F>>,
+    divisor: impl Into<BigUint>,
+    dividend_num_bits: usize,
 ) -> (AssignedValue<F>, AssignedValue<F>)
 where
     F: BigPrimeField,
 {
-    let a = a.into();
-    let b = b.into();
-    let a_val = fe_to_bigint(&a.value());
-    let (div, rem) = a_val.div_mod_floor(&b.clone().into());
-    let [div, rem] = [div, rem].map(|v| bigint_to_fe(&v));
-    ctx.assign_region(
+    let dividend: QuantumCell<F> = dividend.into();
+    let divisor: BigUint = divisor.into();
+    let dividend_val = dividend.value().map(fe_to_bigint);
+    let (quotient, remainder) = dividend_val
+        .map(|d| d.div_mod_floor(&divisor.clone().into()))
+        .unzip();
+    let [quotient, remainder] = [quotient, remainder].map(|v| v.map(|i| bigint_to_fe(&i)));
+    let assignments = range.gate().assign_region(
+        ctx,
         [
-            QuantumCell::Witness(rem),
-            QuantumCell::Constant(biguint_to_fe(&b)),
-            QuantumCell::Witness(div),
-            a,
+            QuantumCell::Witness(remainder),
+            QuantumCell::Constant(biguint_to_fe(&divisor)),
+            QuantumCell::Witness(quotient),
+            dividend,
         ],
-        [0],
+        [(0, None)],
     );
-    let rem = ctx.get(-4);
-    let div = ctx.get(-2);
+    let remainder = assignments[0];
+    let quotient = assignments[2];
     // Constrain that `abs(div) <= 2 ** a_num_bits / b`.
-    let bound = (BigUint::from(1u32) << (a_num_bits as u32)) / &b;
-    let shifted_div = range
-        .gate()
-        .add(ctx, div, QuantumCell::Constant(biguint_to_fe(&bound)));
-    range.check_big_less_than_safe(ctx, shifted_div, bound * 2u32 + 1u32);
+    let bound = (BigUint::from(1u32) << (dividend_num_bits as u32)) / &divisor;
+    let shifted_quotient = range.gate().add(
+        ctx,
+        QuantumCell::Existing(quotient),
+        QuantumCell::Constant(biguint_to_fe(&bound)),
+    );
+    range.check_big_less_than_safe(ctx, &shifted_quotient, bound * 2u32 + 1u32);
     // Constrain that remainder is less than divisor (i.e. `r < b`).
-    range.check_big_less_than_safe(ctx, rem, b);
-    (div, rem)
+    range.check_big_less_than_safe(ctx, &remainder, divisor);
+    (quotient, remainder)
 }
 
 // irred poly is x^4 - 11
@@ -241,6 +278,7 @@ pub struct BabyBearExt4Chip {
 
 #[derive(Copy, Clone, Debug)]
 pub struct AssignedBabyBearExt4(pub [AssignedBabyBear; 4]);
+
 pub type BabyBearExt4 = BinomialExtensionField<BabyBear, 4>;
 
 impl AssignedBabyBearExt4 {
@@ -251,9 +289,10 @@ impl AssignedBabyBearExt4 {
 }
 
 impl BabyBearExt4Chip {
-    pub fn new(base_chip: Arc<BabyBearChip>) -> Self {
-        BabyBearExt4Chip { base: base_chip }
+    pub fn new(base: Arc<BabyBearChip>) -> Self {
+        BabyBearExt4Chip { base }
     }
+
     pub fn load_witness(&self, ctx: &mut Context<Fr>, value: BabyBearExt4) -> AssignedBabyBearExt4 {
         AssignedBabyBearExt4(
             value
@@ -265,6 +304,7 @@ impl BabyBearExt4Chip {
                 .unwrap(),
         )
     }
+
     pub fn load_constant(
         &self,
         ctx: &mut Context<Fr>,
@@ -280,6 +320,7 @@ impl BabyBearExt4Chip {
                 .unwrap(),
         )
     }
+
     pub fn add(
         &self,
         ctx: &mut Context<Fr>,
