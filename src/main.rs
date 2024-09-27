@@ -139,9 +139,9 @@ fn main() {
         tracing::info!("start proving");
         let (pk, param, bp) = snark_keygen(snark_degree, operations.clone(), witness.clone());
 
-        let mut fd = File::create("sp1_vk.json").unwrap();
+        let mut fd = File::create("sp1.vk").unwrap();
         pk.get_vk().write(&mut fd, SerdeFormat::Processed).unwrap();
-        tracing::info!("dumped vk as sp1_vk.json (format: Processed)");
+        tracing::info!("dumped vk as sp1.vk (format: Processed)");
 
         let snark = snark_prove(param, bp, &pk, operations, witness);
 
