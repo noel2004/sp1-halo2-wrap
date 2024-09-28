@@ -4,6 +4,7 @@ mod baby_bear;
 // mod poseidon2_perm;
 
 use baby_bear::*;
+pub use baby_bear::{AssignedBabyBearExt4, BabyBearChip, BabyBearExt4, BabyBearExt4Chip};
 use core::fmt::Debug;
 use halo2_base::{
     gates::{circuit::builder::BaseCircuitBuilder, GateInstructions},

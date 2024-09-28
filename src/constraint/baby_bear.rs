@@ -44,11 +44,11 @@ impl AssignedBabyBear {
 }
 
 pub struct BabyBearChip {
-    pub range: RangeConfig<Fr>,
+    pub range: Arc<RangeConfig<Fr>>,
 }
 
 impl BabyBearChip {
-    pub fn new(range: RangeConfig<Fr>) -> Self {
+    pub fn new(range: Arc<RangeConfig<Fr>>) -> Self {
         BabyBearChip { range }
     }
 
