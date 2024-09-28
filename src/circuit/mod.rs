@@ -5,36 +5,27 @@ use halo2_base::{
         halo2curves::bn256::Fr,
         plonk::{Circuit, ConstraintSystem, Error as PlonkError},
     },
-    utils::biguint_to_fe,
     AssignedValue, Context, ContextParams,
     QuantumCell::Existing,
 };
 use itertools::Itertools;
 use p3_baby_bear::BabyBear;
 use p3_bn254_fr::Bn254Fr;
-use p3_field::{ExtensionField, PrimeField};
 use snark_verifier::util::arithmetic::PrimeField as _;
-use sp1_recursion_compiler::ir::{Config as IrConfig, DslIr, TracedVec};
+use snark_verifier_sdk::CircuitExt;
+use sp1_recursion_compiler::ir::{Config as IrConfig, DslIr, TracedVec, Witness};
 use std::{collections::HashMap, sync::Arc};
 
 mod config;
-use config::{BaseCircuitParams, BaseConfig};
+pub use config::{BaseCircuitParams, BaseConfig};
+
+mod util;
+use util::convert_fr;
 
 use crate::{
     constraint::{AssignedBabyBearExt4, BabyBearExt4, BabyBearExt4Chip},
     BabyBearChip,
 };
-
-fn convert_fr<F: PrimeField>(a: &F) -> Fr {
-    biguint_to_fe(&a.as_canonical_biguint())
-}
-
-fn convert_efr<F: PrimeField, EF: ExtensionField<F>>(a: &EF) -> Vec<Fr> {
-    let slc = a.as_base_slice();
-    slc.iter()
-        .map(|x| biguint_to_fe(&x.as_canonical_biguint()))
-        .collect()
-}
 
 pub struct BaseCircuit<C: IrConfig> {
     pub config_params: BaseCircuitParams,
@@ -42,7 +33,36 @@ pub struct BaseCircuit<C: IrConfig> {
     pub vars: HashMap<u32, Fr>,
     pub felts: HashMap<u32, C::F>,
     pub exts: HashMap<u32, C::EF>,
-    pub assigned_instances: Vec<Vec<AssignedValue<Fr>>>,
+}
+
+impl<C: IrConfig> BaseCircuit<C> {
+    pub fn new(operations: TracedVec<DslIr<C>>) -> Self {
+        Self {
+            config_params: Default::default(),
+            operations,
+            vars: HashMap::new(),
+            felts: HashMap::new(),
+            exts: HashMap::new(),
+        }
+    }
+
+    pub fn with_params(mut self, config_params: BaseCircuitParams) -> Self {
+        self.config_params = config_params;
+        self
+    }
+
+    pub fn with_witness(mut self, witness: Witness<C>) -> Self {
+        for (i, x) in witness.vars.iter().enumerate() {
+            self.vars.insert(i as u32, convert_fr(x));
+        }
+        for (i, x) in witness.felts.into_iter().enumerate() {
+            self.felts.insert(i as u32, x);
+        }
+        for (i, x) in witness.exts.into_iter().enumerate() {
+            self.exts.insert(i as u32, x);
+        }
+        self
+    }
 }
 
 impl<C> Circuit<Fr> for BaseCircuit<C>
@@ -467,5 +487,19 @@ where
         }
 
         Ok(())
+    }
+}
+
+impl<C> CircuitExt<Fr> for BaseCircuit<C>
+where
+    C: IrConfig<N = Bn254Fr, F = BabyBear, EF = BabyBearExt4> + std::fmt::Debug,
+{
+    fn num_instance(&self) -> Vec<usize> {
+        vec![32]
+    }
+
+    fn instances(&self) -> Vec<Vec<Fr>> {
+        // TODO
+        vec![vec![]]
     }
 }

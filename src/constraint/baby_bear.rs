@@ -33,7 +33,7 @@ pub struct AssignedBabyBear {
 }
 
 impl AssignedBabyBear {
-    pub fn to_baby_bear(&self) -> BabyBear {
+    pub fn as_baby_bear(&self) -> BabyBear {
         let fr_value = value_dev::unwrap_value(self.value.value());
         let mut b_int = fe_to_bigint(fr_value) % BabyBear::ORDER_U32;
         if b_int < BigInt::from(0) {
@@ -82,7 +82,7 @@ impl BabyBearChip {
             value: r,
             max_bits: 31,
         };
-        debug_assert_eq!(a.to_baby_bear(), r.to_baby_bear());
+        debug_assert_eq!(a.as_baby_bear(), r.as_baby_bear());
         r
     }
 
@@ -148,7 +148,7 @@ impl BabyBearChip {
         if c.max_bits >= Fr::CAPACITY as usize - 1 {
             c = self.reduce(ctx, c);
         }
-        debug_assert_eq!(c.to_baby_bear(), a.to_baby_bear() * b.to_baby_bear());
+        debug_assert_eq!(c.as_baby_bear(), a.as_baby_bear() * b.as_baby_bear());
         c
     }
 
@@ -158,9 +158,9 @@ impl BabyBearChip {
         mut a: AssignedBabyBear,
         mut b: AssignedBabyBear,
     ) -> AssignedBabyBear {
-        let b_val = b.to_baby_bear();
+        let b_val = b.as_baby_bear();
         let b_inv = b_val.try_inverse().unwrap();
-        let c = self.load_witness(ctx, a.to_baby_bear() * b_inv);
+        let c = self.load_witness(ctx, a.as_baby_bear() * b_inv);
 
         // constraint a = b * c (mod p)
         if a.max_bits >= Fr::CAPACITY as usize - 1 {
@@ -180,7 +180,7 @@ impl BabyBearChip {
             max_bits,
         );
         self.gate().assert_is_const(ctx, &r, Fr::ZERO);
-        debug_assert_eq!(c.to_baby_bear(), a.to_baby_bear() / b.to_baby_bear());
+        debug_assert_eq!(c.as_baby_bear(), a.as_baby_bear() / b.as_baby_bear());
         c
     }
 
@@ -197,14 +197,14 @@ impl BabyBearChip {
     }
 
     pub fn assert_zero(&self, ctx: &mut Context<Fr>, a: AssignedBabyBear) {
-        debug_assert_eq!(a.to_baby_bear(), BabyBear::zero());
+        debug_assert_eq!(a.as_baby_bear(), BabyBear::zero());
         assert!(a.max_bits < Fr::CAPACITY as usize);
         let (_, r) = signed_div_mod(&self.range, ctx, a, BabyBear::ORDER_U32, a.max_bits);
         self.gate().assert_is_const(ctx, &r, Fr::ZERO);
     }
 
     pub fn assert_equal(&self, ctx: &mut Context<Fr>, a: AssignedBabyBear, b: AssignedBabyBear) {
-        debug_assert_eq!(a.to_baby_bear(), b.to_baby_bear());
+        debug_assert_eq!(a.as_baby_bear(), b.as_baby_bear());
         let diff = self.sub(ctx, a, b);
         self.assert_zero(ctx, diff);
     }
@@ -282,8 +282,8 @@ pub struct AssignedBabyBearExt4(pub [AssignedBabyBear; 4]);
 pub type BabyBearExt4 = BinomialExtensionField<BabyBear, 4>;
 
 impl AssignedBabyBearExt4 {
-    pub fn to_extension_field(&self) -> BabyBearExt4 {
-        let b_val = (0..4).map(|i| self.0[i].to_baby_bear()).collect_vec();
+    pub fn as_extension_field(&self) -> BabyBearExt4 {
+        let b_val = (0..4).map(|i| self.0[i].as_baby_bear()).collect_vec();
         BabyBearExt4::from_base_slice(&b_val)
     }
 }
@@ -395,12 +395,6 @@ impl BabyBearExt4Chip {
         )
     }
 
-    pub fn assert_zero(&self, ctx: &mut Context<Fr>, a: AssignedBabyBearExt4) {
-        for x in a.0.iter() {
-            self.base.assert_zero(ctx, *x);
-        }
-    }
-
     pub fn assert_equal(
         &self,
         ctx: &mut Context<Fr>,
@@ -439,8 +433,8 @@ impl BabyBearExt4Chip {
         coeffs.truncate(4);
         let c = AssignedBabyBearExt4(coeffs.try_into().unwrap());
         debug_assert_eq!(
-            c.to_extension_field(),
-            a.to_extension_field() * b.to_extension_field()
+            c.as_extension_field(),
+            a.as_extension_field() * b.as_extension_field()
         );
         c
     }
@@ -451,17 +445,17 @@ impl BabyBearExt4Chip {
         a: AssignedBabyBearExt4,
         b: AssignedBabyBearExt4,
     ) -> AssignedBabyBearExt4 {
-        let b_val = b.to_extension_field();
+        let b_val = b.as_extension_field();
         let b_inv = b_val.try_inverse().unwrap();
 
-        let c = self.load_witness(ctx, a.to_extension_field() * b_inv);
+        let c = self.load_witness(ctx, a.as_extension_field() * b_inv);
         // constraint a = b * c
         let prod = self.mul(ctx, b, c);
         self.assert_equal(ctx, a, prod);
 
         debug_assert_eq!(
-            c.to_extension_field(),
-            a.to_extension_field() / b.to_extension_field()
+            c.as_extension_field(),
+            a.as_extension_field() / b.as_extension_field()
         );
         c
     }
