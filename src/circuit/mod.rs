@@ -11,6 +11,7 @@ use halo2_base::{
 use itertools::Itertools;
 use p3_baby_bear::BabyBear;
 use p3_bn254_fr::Bn254Fr;
+use p3_field::PrimeField64;
 use snark_verifier::util::arithmetic::PrimeField as _;
 use snark_verifier_sdk::CircuitExt;
 use sp1_recursion_compiler::ir::{Config as IrConfig, DslIr, TracedVec, Witness};
@@ -33,6 +34,7 @@ pub struct BaseCircuit<C: IrConfig> {
     pub vars: HashMap<u32, Fr>,
     pub felts: HashMap<u32, C::F>,
     pub exts: HashMap<u32, C::EF>,
+    pub instances: Vec<Vec<Fr>>,
 }
 
 impl<C: IrConfig> BaseCircuit<C> {
@@ -43,6 +45,7 @@ impl<C: IrConfig> BaseCircuit<C> {
             vars: HashMap::new(),
             felts: HashMap::new(),
             exts: HashMap::new(),
+            instances: vec![],
         }
     }
 
@@ -61,6 +64,14 @@ impl<C: IrConfig> BaseCircuit<C> {
         for (i, x) in witness.exts.into_iter().enumerate() {
             self.exts.insert(i as u32, x);
         }
+        self
+    }
+
+    pub fn with_instances(mut self, public_inputs: &[BabyBear]) -> Self {
+        self.instances = vec![public_inputs
+            .iter()
+            .map(|b| Fr::from(PrimeField64::as_canonical_u64(b)))
+            .collect::<Vec<Fr>>()];
         self
     }
 }
@@ -499,7 +510,6 @@ where
     }
 
     fn instances(&self) -> Vec<Vec<Fr>> {
-        // TODO
-        vec![vec![]]
+        self.instances.clone()
     }
 }

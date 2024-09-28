@@ -118,7 +118,7 @@ fn main() {
     tracing::info!("build operations");
     let operations = build_wrap_circuit_adapter(wrap_vk, proof);
     // witness.write_commited_values_digest(commited_values_digest);
-    for bv in committed_values_digest_bytes {
+    for bv in committed_values_digest_bytes.iter() {
         use p3_field::PrimeField32;
         // note the commited_values_digest in Witness is useless
         witness.write_commited_values_digest(p3_bn254_fr::Bn254Fr::from_canonical_u32(
@@ -128,22 +128,25 @@ fn main() {
     witness.write_vkey_hash(vkey_digest);
     tracing::info!("witness vars {} after vkhash", witness.vars.len());
 
-    let snark_degree = 22;
     tracing::info!("run halo2 bn254 mock prover");
-    mock(snark_degree, operations.clone(), witness.clone());
+    mock(
+        operations.clone(),
+        witness.clone(),
+        &committed_values_digest_bytes,
+    );
     tracing::info!("congratulations, mock done!");
 
     if args.prove {
         use halo2_base::halo2_proofs::SerdeFormat;
 
         tracing::info!("start proving");
-        let pk = snark_keygen(snark_degree, operations.clone(), witness.clone());
+        let pk = snark_keygen(operations.clone(), witness.clone());
 
         let mut fd = File::create("sp1_vk.json").unwrap();
         pk.get_vk().write(&mut fd, SerdeFormat::Processed).unwrap();
         tracing::info!("dumped vk as sp1_vk.json (format: Processed)");
 
-        let snark = snark_prove(&pk, operations, witness);
+        let snark = snark_prove(&pk, operations, witness, &committed_values_digest_bytes);
 
         let mut fd = File::create("snark_proof.json").unwrap();
         serde_json::to_writer(&mut fd, &snark).unwrap();

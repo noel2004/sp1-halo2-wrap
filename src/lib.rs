@@ -31,6 +31,7 @@ fn gen_rng() -> impl rand::Rng + Send {
 fn setup<C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBear, 4>> + Debug>(
     operations: TracedVec<DslIr<C>>,
     witness: Witness<C>,
+    public_inputs: &[BabyBear],
 ) -> BaseCircuit<C> {
     // TODO: get from JSON
     let config_params = BaseCircuitParams {
@@ -44,33 +45,37 @@ fn setup<C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBe
     BaseCircuit::new(operations)
         .with_params(config_params)
         .with_witness(witness)
+        .with_instances(public_inputs)
 }
 
 /// Executes the prover in testing mode with a circuit definition and witness.
 pub fn mock<
     C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBear, 4>> + Debug,
 >(
-    k: usize,
     operations: TracedVec<DslIr<C>>,
     witness: Witness<C>,
+    public_inputs: &[BabyBear],
 ) {
-    let base_circuit = setup(operations, witness);
-    let public_instances = base_circuit.instances();
-    MockProver::run(k as u32, &base_circuit, public_instances)
-        .unwrap()
-        .assert_satisfied();
+    let base_circuit = setup(operations, witness, public_inputs);
+    let instances = base_circuit.instances();
+    MockProver::run(
+        base_circuit.params().degree as u32,
+        &base_circuit,
+        instances,
+    )
+    .unwrap()
+    .assert_satisfied();
 }
 
 /// Gen pk and other required parameters from stark's constraints
 pub fn keygen<
     C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBear, 4>> + Debug,
 >(
-    k: usize,
     operations: TracedVec<DslIr<C>>,
     witness: Witness<C>,
 ) -> ProvingKey<G1Affine> {
-    let base_circuit = setup(operations, witness);
-    let kzg_params = read_params(k as u32);
+    let base_circuit = setup(operations, witness, &[]);
+    let kzg_params = read_params(base_circuit.params().degree as u32);
     gen_pk(
         &kzg_params,
         &base_circuit,
@@ -85,8 +90,9 @@ pub fn prove<
     pk: &ProvingKey<G1Affine>,
     operations: TracedVec<DslIr<C>>,
     witness: Witness<C>,
+    public_inputs: &[BabyBear],
 ) -> Snark {
-    let base_circuit = setup(operations, witness);
+    let base_circuit = setup(operations, witness, public_inputs);
     let kzg_params = read_params(base_circuit.params().degree as u32);
     let mut rng = gen_rng();
     gen_snark_shplonk(&kzg_params, pk, base_circuit, &mut rng, None::<&str>)
