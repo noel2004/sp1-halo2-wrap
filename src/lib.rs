@@ -2,8 +2,8 @@ mod circuit;
 mod constraint;
 mod stark;
 
-pub use circuit::{BaseCircuit, BaseCircuitParams};
-pub use constraint::BabyBearChip;
+use circuit::{BaseCircuit, BaseConfigParams};
+pub use constraint::{constrain_halo2, Halo2State};
 pub use stark::build_wrap_circuit as build_wrap_circuit_adapter;
 
 use halo2_base::{
@@ -19,7 +19,7 @@ use p3_bn254_fr::Bn254Fr;
 use p3_field::extension::BinomialExtensionField;
 use snark_verifier_sdk::{gen_pk, gen_snark_shplonk, CircuitExt, Snark};
 use sp1_recursion_compiler::ir::{Config, DslIr, TracedVec, Witness};
-use std::{fmt::Debug, path::Path};
+use std::{fmt::Debug, path::Path, fs::File};
 
 fn gen_rng() -> impl rand::Rng + Send {
     use rand::SeedableRng;
@@ -27,24 +27,64 @@ fn gen_rng() -> impl rand::Rng + Send {
     rand_xorshift::XorShiftRng::from_seed(seed)
 }
 
+pub fn builder_param(k: usize, path: Option<&Path>) -> BaseConfigParams {
+
+    // read from file
+    if let Some(path) = path {
+        if let Some(f) = File::open(path).ok() {
+            if let Some(param) = serde_json::from_reader(f).ok() {
+                return param;
+            }
+        }
+    }
+
+    BaseConfigParams::default()
+    .use_k(k)
+    .use_lookup_bits(k-1)
+}
+
 /// The core entry to generate halo2 circuit for sp1 proof
 fn setup<C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBear, 4>> + Debug>(
     operations: TracedVec<DslIr<C>>,
     witness: Witness<C>,
-    public_inputs: &[BabyBear],
+    public_inputs: &[u32],
 ) -> BaseCircuit<C> {
-    // TODO: get from JSON
-    let config_params = BaseCircuitParams {
-        degree: 22,
-        num_fixed: 2,
-        num_advice: vec![50],
-        num_lookup_advice: vec![10],
-        lookup_bits: 21,
-    };
 
-    BaseCircuit::new(operations)
+    let config_params = BaseConfigParams::load().unwrap();
+    if config_params.num_advice_per_phase.is_empty() {
+        tracing::info!("uninited param, start testing for suitable params");
+
+        let mut state = Halo2State {
+            operations: operations.clone(),
+            ..Default::default()
+        };
+        state.load_witness(witness.clone());
+    
+        let test_circuit = BaseCircuit::new(state)
+            .with_params(config_params)
+            .with_instances(public_inputs);
+
+        let ret = MockProver::run(
+            test_circuit.params().k as u32,
+            &test_circuit,
+            test_circuit.instances(),
+        );
+
+        // expected to fail while synthesis
+        assert!(ret.is_err());
+    }
+
+    let config_params = BaseConfigParams::load().unwrap();
+    println!("{}", serde_json::to_string_pretty(&config_params).unwrap());
+
+    let mut state = Halo2State {
+        operations,
+        ..Default::default()
+    };
+    state.load_witness(witness);
+
+    BaseCircuit::new(state)
         .with_params(config_params)
-        .with_witness(witness)
         .with_instances(public_inputs)
 }
 
@@ -54,7 +94,7 @@ pub fn mock<
 >(
     operations: TracedVec<DslIr<C>>,
     witness: Witness<C>,
-    public_inputs: &[BabyBear],
+    public_inputs: &[u32],
 ) {
     let base_circuit = setup(operations, witness, public_inputs);
     let instances = base_circuit.instances();
@@ -90,7 +130,7 @@ pub fn prove<
     pk: &ProvingKey<G1Affine>,
     operations: TracedVec<DslIr<C>>,
     witness: Witness<C>,
-    public_inputs: &[BabyBear],
+    public_inputs: &[u32],
 ) -> Snark {
     let base_circuit = setup(operations, witness, public_inputs);
     let kzg_params = read_params(base_circuit.params().k as u32);

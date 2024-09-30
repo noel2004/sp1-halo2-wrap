@@ -65,6 +65,22 @@ impl BaseConfigParams {
         self.k = k;
         self
     }
+
+    pub fn use_lookup_bits(mut self, lookup_bits: usize) -> Self {
+        self.lookup_bits = lookup_bits;
+        self
+    }
+
+    pub fn apply(&self) {
+        std::env::set_var("BASE_CONFIG_PARAMS", serde_json::to_string(self).unwrap());
+    }
+
+
+    pub fn load() -> Option<Self> {
+        std::env::var("BASE_CONFIG_PARAMS").ok()
+        .and_then(|loaded|serde_json::from_str(&loaded).ok())
+    }
+
 }
 
 pub struct BaseCircuitBuilder<'a, 'c, F: ScalarField> {
@@ -137,11 +153,10 @@ impl <'a, 'c, F: ScalarField> BaseCircuitBuilder<'a, 'c, F> {
             num_lookup_advice_per_phase,
             num_fixed,
             k,
+            lookup_bits: self.config.lookup_bits(),
         };
 
         println!("stat {}, {}, {}", self.ctx.total_advice, self.ctx.total_lookup_cells[0], self.ctx.total_fixed);
-
-        std::env::set_var("BASE_CONFIG_PARAMS", serde_json::to_string(&params).unwrap());
         params
     }
 

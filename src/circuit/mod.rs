@@ -1,29 +1,27 @@
 use halo2_base::{
     gates::range::RangeConfig,
     halo2_proofs::{
-        circuit::{Layouter, SimpleFloorPlanner, Value},
+        circuit::{Layouter, SimpleFloorPlanner},
         halo2curves::bn256::Fr,
         plonk::{Circuit, ConstraintSystem, Column, Instance, Error as PlonkError},
     },
     utils::ScalarField,
-    AssignedValue, Context, ContextParams,
-    QuantumCell::Existing,
+    AssignedValue, Context
 };
-use itertools::Itertools;
-use p3_field::PrimeField64;
-use snark_verifier::util::arithmetic::PrimeField as _;
 use snark_verifier_sdk::CircuitExt;
-use sp1_recursion_compiler::ir::{Config as IrConfig, DslIr, TracedVec, Witness};
-use std::{collections::HashMap, sync::Arc};
+use sp1_recursion_compiler::ir::Config as IrConfig;
 
-mod config;
+//mod config;
 //pub use config::{BaseCircuitParams, BaseConfig};
 
 //mod util;
 
 mod builder;
 pub use builder::{BaseCircuitBuilder, BaseConfigParams};
-use crate::constraint::{constrain_halo2, Halo2State, BabyBear, BabyBearExt4, Bn254Fr};
+use crate::{
+    constrain_halo2, Halo2State,
+    constraint::{BabyBear, BabyBearExt4, Bn254Fr},
+};
 
 #[derive(Clone, Debug)]
 pub struct BaseConfig<F: ScalarField> {
@@ -121,8 +119,8 @@ where
         Self::Config::configure(meta, params)
     }
 
-    fn configure(_meta: &mut ConstraintSystem<Fr>) -> Self::Config {
-        unreachable!("use configure_with_params")
+    fn configure(meta: &mut ConstraintSystem<Fr>) -> Self::Config {
+        Self::Config::configure(meta, Self::Params::load().unwrap())
     }
 
     fn synthesize(

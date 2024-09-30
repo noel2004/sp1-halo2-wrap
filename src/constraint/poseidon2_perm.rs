@@ -84,8 +84,9 @@ impl<F: ScalarField, const T: usize> Poseidon2State<F, T> {
         selector: AssignedValue<F>, //SafeBool<F>,
         set_to: &Self,
     ) {
+        // TODO: constraint selector for SafeBool?
         for i in 0..T {
-            self.s[i] = gate.select(ctx, Existing(set_to.s[i]), Existing(self.s[i]), Existing(*selector.as_ref()));
+            self.s[i] = gate.select(ctx, Existing(set_to.s[i]), Existing(self.s[i]), Existing(selector));
         }
     }
 
