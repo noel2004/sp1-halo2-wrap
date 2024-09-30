@@ -19,8 +19,7 @@ use std::{collections::HashMap, sync::Arc};
 mod config;
 //pub use config::{BaseCircuitParams, BaseConfig};
 
-mod util;
-use util::convert_fr;
+//mod util;
 
 mod builder;
 pub use builder::{BaseCircuitBuilder, BaseConfigParams};
@@ -36,13 +35,13 @@ impl<F: ScalarField> BaseConfig<F> {
     pub fn configure(meta: &mut ConstraintSystem<F>, params: BaseConfigParams) -> Self {
         let range = RangeConfig::configure(
             meta,
-            RangeStrategy::Vertical,
-            &params.num_advice,
-            &params.num_lookup_advice,
+            params.strategy,
+            &params.num_advice_per_phase,
+            &params.num_lookup_advice_per_phase,
             params.num_fixed,
             params.lookup_bits,
             0,
-            params.degree,
+            params.k    ,
         );
 
         let instance = meta.instance_column();
@@ -71,6 +70,7 @@ impl<F: ScalarField> BaseConfig<F> {
 pub struct BaseCircuit<C: IrConfig> {
     pub config_params: BaseConfigParams,
     pub halo2_state: Halo2State<C>,
+    pub instances: Vec<Fr>,
 }
 
 impl<C: IrConfig> BaseCircuit<C> {
@@ -78,6 +78,7 @@ impl<C: IrConfig> BaseCircuit<C> {
         Self {
             config_params: Default::default(),
             halo2_state,
+            instances: Vec::new(),
         }
     }
 
@@ -85,6 +86,16 @@ impl<C: IrConfig> BaseCircuit<C> {
         self.config_params = config_params;
         self
     }
+
+    pub fn with_instances(mut self, public_inputs: &[u32]) -> Self {
+        assert_eq!(32, public_inputs.len());
+        self.instances = public_inputs
+            .iter()
+            .map(|b| Fr::from(*b as u64))
+            .collect::<Vec<Fr>>();
+        self
+    }
+
 }
 
 impl<C> Circuit<Fr> for BaseCircuit<C>
@@ -162,6 +173,6 @@ where
     }
 
     fn instances(&self) -> Vec<Vec<Fr>> {
-        self.instances.clone()
+        vec![self.instances.clone()]
     }
 }

@@ -21,6 +21,8 @@ pub struct BaseConfigParams {
     /// The number of bits that can be ranged checked using a special lookup table with values [0, 2<sup>lookup_bits</sup>), if using.
     /// The number of special advice columns that have range lookup enabled per phase
     pub num_lookup_advice_per_phase: Vec<usize>,
+    /// 
+    pub lookup_bits: usize,
 }
 
 fn serialize_strategy<S>(strategy: &RangeStrategy, serializer: S) -> Result<S::Ok, S::Error>
@@ -53,7 +55,15 @@ impl Default for BaseConfigParams {
             num_advice_per_phase: Default::default(),
             num_fixed: Default::default(),
             num_lookup_advice_per_phase: Default::default(),
+            lookup_bits: Default::default(),
         }
+    }
+}
+
+impl BaseConfigParams {
+    pub fn use_k(mut self, k: usize) -> Self {
+        self.k = k;
+        self
     }
 }
 
