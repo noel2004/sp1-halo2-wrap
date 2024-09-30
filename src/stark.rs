@@ -73,7 +73,6 @@ pub fn build_wrap_circuit(
     });
     let vkey_hash = Bn254Fr::zero().read(&mut builder);
     builder.commit_vkey_hash_circuit(vkey_hash);
-    tracing::info!("assigned var {} after vkhash", vkey_hash.0);
 
     let one_felt: Felt<_> = builder.constant(BabyBear::one());
     // Proof must be complete. In the reduce program, this will ensure that the SP1 proof has been

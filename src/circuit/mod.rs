@@ -6,7 +6,7 @@ use halo2_base::{
         plonk::{Circuit, ConstraintSystem, Column, Instance, Error as PlonkError},
     },
     utils::ScalarField,
-    AssignedValue, Context
+    AssignedValue,
 };
 use snark_verifier_sdk::CircuitExt;
 use sp1_recursion_compiler::ir::Config as IrConfig;
@@ -46,14 +46,6 @@ impl<F: ScalarField> BaseConfig<F> {
         meta.enable_equality(instance);
 
         Self { range, instance }
-    }
-
-    pub fn initialize(&self, layouter: &mut impl Layouter<F>) -> Result<(), PlonkError> {
-        self.range.load_lookup_table(layouter)
-    }
-
-    pub fn finalize(&self, ctx: &mut Context<F>) -> usize {
-        self.range.finalize(ctx)
     }
 
     pub fn instance(&self) -> Column<Instance> {

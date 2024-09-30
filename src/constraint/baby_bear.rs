@@ -1,7 +1,7 @@
 use halo2_base::{
     gates::{flex_gate::FlexGateConfig, range::RangeConfig, GateInstructions, RangeInstructions},
     halo2_proofs::{
-        circuit::{value_dev, Value},
+        circuit::Value,
         halo2curves::bn256::Fr,
     },
     utils::{bigint_to_fe, biguint_to_fe, bit_length, fe_to_bigint, BigPrimeField},
@@ -33,13 +33,24 @@ pub struct AssignedBabyBear {
 }
 
 impl AssignedBabyBear {
-    pub fn as_baby_bear(&self) -> BabyBear {
-        let fr_value = value_dev::unwrap_value(self.value.value());
-        let mut b_int = fe_to_bigint(fr_value) % BabyBear::ORDER_U32;
-        if b_int < BigInt::from(0) {
-            b_int += BabyBear::ORDER_U32;
-        }
-        BabyBear::from_canonical_u32(b_int.try_into().unwrap())
+    pub fn as_baby_bear(&self) -> Value<BabyBear> {
+        self.value.value().map(|fr_value|{
+            let mut b_int = fe_to_bigint(fr_value) % BabyBear::ORDER_U32;
+            if b_int < BigInt::from(0) {
+                b_int += BabyBear::ORDER_U32;
+            }
+            BabyBear::from_canonical_u32(b_int.try_into().unwrap())
+        })
+    }
+
+    pub fn debug_assert_and_return(self, r: Value<BabyBear>) -> Self {
+        let checked_v = self.as_baby_bear()
+        .zip(r).map(|(a, b)|{
+            debug_assert_eq!(a, b);
+            a
+        });
+        assert!(!checked_v.is_none());
+        self
     }
 }
 
@@ -128,8 +139,8 @@ impl BabyBearChip {
         self.range.gate()
     }
 
-    pub fn load_witness(&self, ctx: &mut Context<Fr>, value: &BabyBear) -> AssignedBabyBear {
-        let witness = Value::known(Fr::from(PrimeField64::as_canonical_u64(value)));
+    pub fn load_witness(&self, ctx: &mut Context<Fr>, value: Value<&BabyBear>) -> AssignedBabyBear {
+        let witness = value.map(|value|Fr::from(PrimeField64::as_canonical_u64(value)));
         let assigned_value = self.gate().load_witness(ctx, witness);
         self.range.range_check(ctx, &assigned_value, 31);
         AssignedBabyBear {
@@ -154,8 +165,8 @@ impl BabyBearChip {
             value: r,
             max_bits: 31,
         };
-        debug_assert_eq!(a.as_baby_bear(), r.as_baby_bear());
-        r
+        // debug_assert_eq!(a.as_baby_bear(), r.as_baby_bear());
+        r.debug_assert_and_return(a.as_baby_bear())
     }
 
     pub fn add(
@@ -220,8 +231,8 @@ impl BabyBearChip {
         if c.max_bits >= Fr::CAPACITY as usize - 1 {
             c = self.reduce(ctx, c);
         }
-        debug_assert_eq!(c.as_baby_bear(), a.as_baby_bear() * b.as_baby_bear());
-        c
+        // debug_assert_eq!(c.as_baby_bear(), a.as_baby_bear() * b.as_baby_bear());
+        c.debug_assert_and_return(a.as_baby_bear() * b.as_baby_bear())
     }
 
     pub fn div(
@@ -231,8 +242,8 @@ impl BabyBearChip {
         mut b: AssignedBabyBear,
     ) -> AssignedBabyBear {
         let b_val = b.as_baby_bear();
-        let b_inv = b_val.try_inverse().unwrap();
-        let c = self.load_witness(ctx, &(a.as_baby_bear() * b_inv));
+        let b_inv = b_val.map(|v|v.try_inverse().unwrap());
+        let c = self.load_witness(ctx, (a.as_baby_bear() * b_inv).as_ref());
 
         // constraint a = b * c (mod p)
         if a.max_bits >= Fr::CAPACITY as usize - 1 {
@@ -252,8 +263,8 @@ impl BabyBearChip {
             max_bits,
         );
         self.gate().assert_is_const(ctx, &r, Fr::ZERO);
-        debug_assert_eq!(c.as_baby_bear(), a.as_baby_bear() / b.as_baby_bear());
-        c
+        // debug_assert_eq!(c.as_baby_bear(), a.as_baby_bear() / b.as_baby_bear());
+        c.debug_assert_and_return(a.as_baby_bear().zip(b.as_baby_bear()).map(|(a,b)|a/b))
     }
 
     pub fn select(
@@ -269,14 +280,16 @@ impl BabyBearChip {
     }
 
     pub fn assert_zero(&self, ctx: &mut Context<Fr>, a: AssignedBabyBear) {
-        debug_assert_eq!(a.as_baby_bear(), BabyBear::zero());
+        //debug_assert_eq!(a.as_baby_bear(), BabyBear::zero());
+        let a = a.debug_assert_and_return(Value::known(BabyBear::zero()));
         assert!(a.max_bits < Fr::CAPACITY as usize);
         let (_, r) = signed_div_mod(&self.range, ctx, a, BabyBear::ORDER_U32, a.max_bits);
         self.gate().assert_is_const(ctx, &r, Fr::ZERO);
     }
 
     pub fn assert_equal(&self, ctx: &mut Context<Fr>, a: AssignedBabyBear, b: AssignedBabyBear) {
-        debug_assert_eq!(a.as_baby_bear(), b.as_baby_bear());
+        // debug_assert_eq!(a.as_baby_bear(), b.as_baby_bear());
+        let a = a.debug_assert_and_return(b.as_baby_bear());
         let diff = self.sub(ctx, a, b);
         self.assert_zero(ctx, diff);
     }
@@ -354,10 +367,21 @@ pub struct AssignedBabyBearExt4(pub [AssignedBabyBear; 4]);
 pub type BabyBearExt4 = BinomialExtensionField<BabyBear, 4>;
 
 impl AssignedBabyBearExt4 {
-    pub fn as_extension_field(&self) -> BabyBearExt4 {
-        let b_val = (0..4).map(|i| self.0[i].as_baby_bear()).collect_vec();
-        BabyBearExt4::from_base_slice(&b_val)
+    pub fn as_extension_field(&self) -> Value<BabyBearExt4> {
+        let b_val = Value::<Vec<BabyBear>>::from_iter((0..4).map(|i| self.0[i].as_baby_bear()));
+        b_val.map(|b_val|BabyBearExt4::from_base_slice(b_val.as_slice()))
+        //BabyBearExt4::from_base_slice(&b_val)
     }
+
+    pub fn debug_assert_and_return(self, r: Value<BabyBearExt4>) -> Self {
+        let checked_v = self.as_extension_field()
+        .zip(r).map(|(a, b)|{
+            debug_assert_eq!(a, b);
+            a
+        });
+        assert!(!checked_v.is_none());
+        self
+    }    
 }
 
 impl BabyBearExt4Chip {
@@ -365,11 +389,11 @@ impl BabyBearExt4Chip {
         BabyBearExt4Chip { base }
     }
 
-    pub fn load_witness(&self, ctx: &mut Context<Fr>, value: &BabyBearExt4) -> AssignedBabyBearExt4 {
+    pub fn load_witness(&self, ctx: &mut Context<Fr>, value: Value<&BabyBearExt4>) -> AssignedBabyBearExt4 {
         AssignedBabyBearExt4(
-            value
-                .as_base_slice()
-                .iter()
+            value.map(|v|v.as_base_slice())
+                .transpose_vec(4)
+                .into_iter()
                 .map(|x| self.base.load_witness(ctx, x))
                 .collect_vec()
                 .try_into()
@@ -504,11 +528,11 @@ impl BabyBearExt4Chip {
         }
         coeffs.truncate(4);
         let c = AssignedBabyBearExt4(coeffs.try_into().unwrap());
-        debug_assert_eq!(
-            c.as_extension_field(),
-            a.as_extension_field() * b.as_extension_field()
-        );
-        c
+        // debug_assert_eq!(
+        //     c.as_extension_field(),
+        //     a.as_extension_field() * b.as_extension_field()
+        // );
+        c.debug_assert_and_return(a.as_extension_field() * b.as_extension_field())
     }
 
     pub fn div(
@@ -518,17 +542,20 @@ impl BabyBearExt4Chip {
         b: AssignedBabyBearExt4,
     ) -> AssignedBabyBearExt4 {
         let b_val = b.as_extension_field();
-        let b_inv = b_val.try_inverse().unwrap();
+        let b_inv = b_val.map(|b_val|b_val.try_inverse().unwrap());
 
-        let c = self.load_witness(ctx, &(a.as_extension_field() * b_inv));
+        let c = self.load_witness(ctx, (a.as_extension_field() * b_inv).as_ref());
         // constraint a = b * c
         let prod = self.mul(ctx, b, c);
         self.assert_equal(ctx, a, prod);
 
-        debug_assert_eq!(
+/*         debug_assert_eq!(
             c.as_extension_field(),
             a.as_extension_field() / b.as_extension_field()
-        );
-        c
+        ); */
+        c.debug_assert_and_return(
+            a.as_extension_field().zip(b.as_extension_field())
+            .map(|(a, b)| a / b)
+        )
     }
 }

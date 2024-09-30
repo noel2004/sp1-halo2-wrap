@@ -22,23 +22,23 @@ pub struct Poseidon2Params<F: ScalarField, const T: usize> {
     pub internal_rc: Vec<F>,
 }
 
-impl<F: ScalarField, const T: usize> Poseidon2Params<F, T> {
-    pub fn new(
-        rounds_f: usize,
-        rounds_p: usize,
-        mat_internal_diag_m_1: [F; T],
-        external_rc: Vec<[F; T]>,
-        internal_rc: Vec<F>,
-    ) -> Self {
-        Self {
-            rounds_f,
-            rounds_p,
-            mat_internal_diag_m_1,
-            external_rc,
-            internal_rc,
-        }
-    }
-}
+// impl<F: ScalarField, const T: usize> Poseidon2Params<F, T> {
+//     pub fn new(
+//         rounds_f: usize,
+//         rounds_p: usize,
+//         mat_internal_diag_m_1: [F; T],
+//         external_rc: Vec<[F; T]>,
+//         internal_rc: Vec<F>,
+//     ) -> Self {
+//         Self {
+//             rounds_f,
+//             rounds_p,
+//             mat_internal_diag_m_1,
+//             external_rc,
+//             internal_rc,
+//         }
+//     }
+// }
 
 impl<F: ScalarField, const T: usize> Poseidon2State<F, T> {
     pub fn new(state: [AssignedValue<F>; T]) -> Self {
@@ -77,7 +77,7 @@ impl<F: ScalarField, const T: usize> Poseidon2State<F, T> {
     }
 
     /// Constrains and set self to a specific state if `selector` is true.
-    pub fn select(
+    pub fn _select(
         &mut self,
         ctx: &mut Context<F>,
         gate: &impl GateInstructions<F>,

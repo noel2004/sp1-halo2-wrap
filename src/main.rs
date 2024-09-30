@@ -1,5 +1,6 @@
 use p3_field::{AbstractField, PrimeField32};
 use sp1_halo2_wrap::{
+    builder_param,
     build_wrap_circuit_adapter, keygen as snark_keygen, mock, prove as snark_prove,
 };
 use sp1_prover::{
@@ -125,7 +126,8 @@ fn main() {
         witness.write_commited_values_digest(p3_bn254_fr::Bn254Fr::from_canonical_u32(*bv));
     }
     witness.write_vkey_hash(vkey_digest);
-    tracing::info!("witness vars {} after vkhash", witness.vars.len());
+
+    builder_param(22, None).apply();
 
     tracing::info!("run halo2 bn254 mock prover");
     mock(

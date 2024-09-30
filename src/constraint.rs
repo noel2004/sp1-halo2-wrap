@@ -18,7 +18,7 @@ use p3_field::PrimeField;
 //use snark_verifier_sdk::snark_verifier::halo2_base;
 //use halo2_base::gates::circuit::builder::BaseCircuitBuilder;
 use crate::circuit::BaseCircuitBuilder;
-use halo2_base::halo2_proofs::halo2curves::bn256::Fr;
+use halo2_base::halo2_proofs::{halo2curves::bn256::Fr, circuit::Value};
 use halo2_base::utils::biguint_to_fe;
 use halo2_base::utils::{ScalarField, BigPrimeField};
 //use snark_verifier::util::arithmetic::PrimeField as _;
@@ -60,7 +60,7 @@ fn convert_fr<F: PrimeField, BF: BigPrimeField>(a: &F) -> BF {
     biguint_to_fe(&a.as_canonical_biguint())
 }
 
-fn convert_efr<F: PrimeField, EF: ExtensionField<F>, BF: BigPrimeField>(a: &EF) -> Vec<BF> {
+fn _convert_efr<F: PrimeField, EF: ExtensionField<F>, BF: BigPrimeField>(a: &EF) -> Vec<BF> {
     let slc = a.as_base_slice();
     slc.iter()
         .map(|x| biguint_to_fe(&x.as_canonical_biguint()))
@@ -347,11 +347,11 @@ where
                 vars.insert(a.0, x);
             }
             DslIr::WitnessFelt(a, b) => {
-                let x = f_chip.load_witness(ctx, halo2_state.felts.get(b).unwrap());
+                let x = f_chip.load_witness(ctx, Value::known(halo2_state.felts.get(b).unwrap()));
                 felts.insert(a.0, x);
             }
             DslIr::WitnessExt(a, b) => {
-                let x = ext_chip.load_witness(ctx, halo2_state.exts.get(b).unwrap());
+                let x = ext_chip.load_witness(ctx, Value::known(halo2_state.exts.get(b).unwrap()));
                 exts.insert(a.0, x);
             }
             DslIr::CircuitCommitVkeyHash(a) => {
