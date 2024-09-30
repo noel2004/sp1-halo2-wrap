@@ -43,6 +43,74 @@ impl AssignedBabyBear {
     }
 }
 
+/// sugar for wrapping gate which support advanced GateInstruction
+pub struct GateChip<'a> (pub &'a FlexGateConfig<Fr>);
+
+impl<'a> GateChip<'a> {
+    pub fn add(
+        &self,
+        ctx: &mut Context<Fr>,
+        a: AssignedValue<Fr>,
+        b: AssignedValue<Fr>,
+    ) -> AssignedValue<Fr> {
+        self.0.add(ctx, QuantumCell::Existing(a), QuantumCell::Existing(b))
+    }
+
+    pub fn sub(
+        &self,
+        ctx: &mut Context<Fr>,
+        a: AssignedValue<Fr>,
+        b: AssignedValue<Fr>,
+    ) -> AssignedValue<Fr> {
+        self.0.sub(ctx, QuantumCell::Existing(a), QuantumCell::Existing(b))
+    }
+
+    pub fn mul(
+        &self,
+        ctx: &mut Context<Fr>,
+        a: AssignedValue<Fr>,
+        b: AssignedValue<Fr>,
+    ) -> AssignedValue<Fr> {
+        self.0.mul(ctx, QuantumCell::Existing(a), QuantumCell::Existing(b))
+    }
+
+    pub fn num_to_bits(
+        &self,
+        ctx: &mut Context<Fr>,
+        a: AssignedValue<Fr>,
+        range_bits: usize,
+    ) -> Vec<AssignedValue<Fr>>{
+        self.0.num_to_bits(ctx, &a, range_bits)
+    }
+
+    pub fn select(
+        &self,
+        ctx: &mut Context<Fr>,
+        a: AssignedValue<Fr>,
+        b: AssignedValue<Fr>,
+        sel: AssignedValue<Fr>,
+    ) -> AssignedValue<Fr>{
+        self.0.select(ctx, QuantumCell::Existing(a), QuantumCell::Existing(b), QuantumCell::Existing(sel))
+    }
+
+    pub fn load_witness(&self, ctx: &mut Context<Fr>, witness: Fr) -> AssignedValue<Fr> {
+        self.0.load_witness(ctx, Value::known(witness))
+    }
+
+    pub fn load_constant(&self, ctx: &mut Context<Fr>, c: Fr) -> AssignedValue<Fr> {
+        self.0.load_constant(ctx, c)
+    }
+
+    pub fn load_zero(&self, ctx: &mut Context<Fr>) -> AssignedValue<Fr> {
+        self.0.load_zero(ctx)
+    }
+
+    pub fn assert_is_const(&self, ctx: &mut Context<Fr>, a: &AssignedValue<Fr>, constant: &Fr){
+        self.0.assert_is_const(ctx, a, *constant);
+    }
+
+}
+
 pub struct BabyBearChip {
     pub range: Arc<RangeConfig<Fr>>,
 }
@@ -52,12 +120,16 @@ impl BabyBearChip {
         BabyBearChip { range }
     }
 
+    pub fn gate_chip(&self) -> GateChip {
+        GateChip(self.gate())
+    }
+
     pub fn gate(&self) -> &FlexGateConfig<Fr> {
         self.range.gate()
     }
 
-    pub fn load_witness(&self, ctx: &mut Context<Fr>, value: BabyBear) -> AssignedBabyBear {
-        let witness = Value::known(Fr::from(PrimeField64::as_canonical_u64(&value)));
+    pub fn load_witness(&self, ctx: &mut Context<Fr>, value: &BabyBear) -> AssignedBabyBear {
+        let witness = Value::known(Fr::from(PrimeField64::as_canonical_u64(value)));
         let assigned_value = self.gate().load_witness(ctx, witness);
         self.range.range_check(ctx, &assigned_value, 31);
         AssignedBabyBear {
@@ -66,9 +138,9 @@ impl BabyBearChip {
         }
     }
 
-    pub fn load_constant(&self, ctx: &mut Context<Fr>, value: BabyBear) -> AssignedBabyBear {
+    pub fn load_constant(&self, ctx: &mut Context<Fr>, value: &BabyBear) -> AssignedBabyBear {
         let max_bits = bit_length(value.as_canonical_u64());
-        let constant = Fr::from(PrimeField64::as_canonical_u64(&value));
+        let constant = Fr::from(PrimeField64::as_canonical_u64(value));
         let assigned_value = self.gate().load_constant(ctx, constant);
         AssignedBabyBear {
             value: assigned_value,
@@ -160,7 +232,7 @@ impl BabyBearChip {
     ) -> AssignedBabyBear {
         let b_val = b.as_baby_bear();
         let b_inv = b_val.try_inverse().unwrap();
-        let c = self.load_witness(ctx, a.as_baby_bear() * b_inv);
+        let c = self.load_witness(ctx, &(a.as_baby_bear() * b_inv));
 
         // constraint a = b * c (mod p)
         if a.max_bits >= Fr::CAPACITY as usize - 1 {
@@ -293,12 +365,12 @@ impl BabyBearExt4Chip {
         BabyBearExt4Chip { base }
     }
 
-    pub fn load_witness(&self, ctx: &mut Context<Fr>, value: BabyBearExt4) -> AssignedBabyBearExt4 {
+    pub fn load_witness(&self, ctx: &mut Context<Fr>, value: &BabyBearExt4) -> AssignedBabyBearExt4 {
         AssignedBabyBearExt4(
             value
                 .as_base_slice()
                 .iter()
-                .map(|x| self.base.load_witness(ctx, *x))
+                .map(|x| self.base.load_witness(ctx, x))
                 .collect_vec()
                 .try_into()
                 .unwrap(),
@@ -308,13 +380,13 @@ impl BabyBearExt4Chip {
     pub fn load_constant(
         &self,
         ctx: &mut Context<Fr>,
-        value: BabyBearExt4,
+        value: &BabyBearExt4,
     ) -> AssignedBabyBearExt4 {
         AssignedBabyBearExt4(
             value
                 .as_base_slice()
                 .iter()
-                .map(|x| self.base.load_constant(ctx, *x))
+                .map(|x| self.base.load_constant(ctx, x))
                 .collect_vec()
                 .try_into()
                 .unwrap(),
@@ -425,7 +497,7 @@ impl BabyBearExt4Chip {
         }
         let eleven = self
             .base
-            .load_constant(ctx, BabyBear::from_canonical_u32(11));
+            .load_constant(ctx, &BabyBear::from_canonical_u32(11));
         for i in 4..7 {
             let tmp = self.base.mul(ctx, coeffs[i], eleven);
             coeffs[i - 4] = self.base.add(ctx, coeffs[i - 4], tmp);
@@ -448,7 +520,7 @@ impl BabyBearExt4Chip {
         let b_val = b.as_extension_field();
         let b_inv = b_val.try_inverse().unwrap();
 
-        let c = self.load_witness(ctx, a.as_extension_field() * b_inv);
+        let c = self.load_witness(ctx, &(a.as_extension_field() * b_inv));
         // constraint a = b * c
         let prod = self.mul(ctx, b, c);
         self.assert_equal(ctx, a, prod);

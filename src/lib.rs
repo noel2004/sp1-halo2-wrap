@@ -59,7 +59,7 @@ pub fn mock<
     let base_circuit = setup(operations, witness, public_inputs);
     let instances = base_circuit.instances();
     MockProver::run(
-        base_circuit.params().degree as u32,
+        base_circuit.params().k as u32,
         &base_circuit,
         instances,
     )
@@ -75,7 +75,7 @@ pub fn keygen<
     witness: Witness<C>,
 ) -> ProvingKey<G1Affine> {
     let base_circuit = setup(operations, witness, &[]);
-    let kzg_params = read_params(base_circuit.params().degree as u32);
+    let kzg_params = read_params(base_circuit.params().k as u32);
     gen_pk(
         &kzg_params,
         &base_circuit,
@@ -93,7 +93,7 @@ pub fn prove<
     public_inputs: &[BabyBear],
 ) -> Snark {
     let base_circuit = setup(operations, witness, public_inputs);
-    let kzg_params = read_params(base_circuit.params().degree as u32);
+    let kzg_params = read_params(base_circuit.params().k as u32);
     let mut rng = gen_rng();
     gen_snark_shplonk(&kzg_params, pk, base_circuit, &mut rng, None::<&str>)
         .expect("gen_snark_shplonk: should be OK")

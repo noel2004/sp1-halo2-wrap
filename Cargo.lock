@@ -5106,6 +5106,7 @@ dependencies = [
  "p3-field",
  "rand",
  "rand_xorshift",
+ "serde",
  "serde_json",
  "snark-verifier",
  "snark-verifier-sdk",

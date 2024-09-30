@@ -1,8 +1,10 @@
 //! Halo2 implementation of poseidon2 perm for Bn254Fr
 //! sbox degree 5
+//! 
 use halo2_base::{
-    gates::GateInstructions, safe_types::SafeBool, utils::ScalarField, AssignedValue, Context,
-    QuantumCell::Constant,
+    utils::ScalarField,
+    gates::GateInstructions,
+    AssignedValue, Context, QuantumCell::*,
 };
 
 #[derive(Clone, Debug)]
@@ -62,7 +64,7 @@ impl<F: ScalarField, const T: usize> Poseidon2State<F, T> {
         }
 
         for r in 0..params.rounds_p {
-            self.s[0] = gate.add(ctx, self.s[0], Constant(params.internal_rc[r]));
+            self.s[0] = gate.add(ctx, Existing(self.s[0]), Constant(params.internal_rc[r]));
             self.s[0] = Self::x_power5(ctx, gate, self.s[0]);
             self.matmul_internal(ctx, gate, params.mat_internal_diag_m_1);
         }
@@ -79,11 +81,11 @@ impl<F: ScalarField, const T: usize> Poseidon2State<F, T> {
         &mut self,
         ctx: &mut Context<F>,
         gate: &impl GateInstructions<F>,
-        selector: SafeBool<F>,
+        selector: AssignedValue<F>, //SafeBool<F>,
         set_to: &Self,
     ) {
         for i in 0..T {
-            self.s[i] = gate.select(ctx, set_to.s[i], self.s[i], *selector.as_ref());
+            self.s[i] = gate.select(ctx, Existing(set_to.s[i]), Existing(self.s[i]), Existing(*selector.as_ref()));
         }
     }
 
@@ -92,9 +94,9 @@ impl<F: ScalarField, const T: usize> Poseidon2State<F, T> {
         gate: &impl GateInstructions<F>,
         x: AssignedValue<F>,
     ) -> AssignedValue<F> {
-        let x2 = gate.mul(ctx, x, x);
-        let x4 = gate.mul(ctx, x2, x2);
-        gate.mul(ctx, x, x4)
+        let x2 = gate.mul(ctx, Existing(x), Existing(x));
+        let x4 = gate.mul(ctx, Existing(x2), Existing(x2));
+        gate.mul(ctx, Existing(x), Existing(x4))
     }
 
     fn sbox(&mut self, ctx: &mut Context<F>, gate: &impl GateInstructions<F>) {
@@ -108,9 +110,9 @@ impl<F: ScalarField, const T: usize> Poseidon2State<F, T> {
         assert_eq!(T, 3);
 
         // Matrix is circ(2, 1, 1)
-        let sum = gate.sum(ctx, self.s.iter().copied());
+        let sum = gate.sum(ctx, self.s.iter().copied().map(Existing));
         for x in self.s.iter_mut() {
-            *x = gate.add(ctx, *x, sum);
+            *x = gate.add(ctx, Existing(*x), Existing(sum));
         }
     }
 
@@ -121,7 +123,7 @@ impl<F: ScalarField, const T: usize> Poseidon2State<F, T> {
         round_constants: [F; T],
     ) {
         for (x, rc) in self.s.iter_mut().zip(round_constants.iter()) {
-            *x = gate.add(ctx, *x, Constant(*rc));
+            *x = gate.add(ctx, Existing(*x), Constant(*rc));
         }
     }
 
@@ -132,10 +134,10 @@ impl<F: ScalarField, const T: usize> Poseidon2State<F, T> {
         mat_internal_diag_m_1: [F; T],
     ) {
         assert_eq!(T, 3);
-        let sum = gate.sum(ctx, self.s.iter().copied());
+        let sum = gate.sum(ctx, self.s.iter().copied().map(Existing));
 
         for (i, c) in mat_internal_diag_m_1.into_iter().enumerate() {
-            self.s[i] = gate.mul_add(ctx, self.s[i], Constant(c), sum);
+            self.s[i] = gate.mul_add(ctx, Existing(self.s[i]), Constant(c), Existing(sum));
         }
     }
 }
