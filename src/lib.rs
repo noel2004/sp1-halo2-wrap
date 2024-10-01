@@ -149,6 +149,6 @@ pub fn prove<
     let base_circuit = setup(operations, witness, Some(public_inputs));
     let kzg_params = read_params(base_circuit.params().k as u32);
     let mut rng = gen_rng();
-    gen_snark_shplonk(&kzg_params, pk, base_circuit, &mut rng, None::<&str>)
+    gen_snark_shplonk(&kzg_params, pk, base_circuit, &mut rng, Some(Path::new("snark_proof")))
         .expect("gen_snark_shplonk: should be OK")
 }
