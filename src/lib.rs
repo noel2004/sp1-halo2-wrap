@@ -32,8 +32,11 @@ pub fn builder_param(k: usize, path: Option<&Path>) -> BaseConfigParams {
     // read from file
     if let Some(path) = path {
         if let Some(f) = File::open(path).ok() {
-            if let Some(param) = serde_json::from_reader(f).ok() {
-                return param;
+            if let Some(param) = serde_json::from_reader::<_, BaseConfigParams>(f).ok() {
+                if param.k == k {
+                    return param;
+                } 
+                tracing::warn!("unmatched k for stored params: expect {} but we have {}", k, param.k);
             }
         }
     }
@@ -54,6 +57,8 @@ fn setup<C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBe
     if config_params.num_advice_per_phase.is_empty() {
         tracing::info!("uninited param, start testing for suitable params");
 
+        let test_params = config_params.setup_for_test();
+
         let mut state = Halo2State {
             operations: operations.clone(),
             ..Default::default()
@@ -61,7 +66,7 @@ fn setup<C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBe
         state.load_witness(witness.clone());
     
         let test_circuit = BaseCircuit::new(state)
-            .with_params(config_params)
+            .with_params(test_params)
             .with_instances(public_inputs);
 
         let ret = MockProver::run(

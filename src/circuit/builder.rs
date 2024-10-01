@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BaseConfigParams {
+    #[serde(skip)]
+    pub test_only: bool,
     #[serde(
         serialize_with = "serialize_strategy",
         deserialize_with = "deserialize_strategy"
@@ -56,6 +58,7 @@ impl Default for BaseConfigParams {
             num_fixed: Default::default(),
             num_lookup_advice_per_phase: Default::default(),
             lookup_bits: Default::default(),
+            test_only: false,
         }
     }
 }
@@ -68,6 +71,15 @@ impl BaseConfigParams {
 
     pub fn use_lookup_bits(mut self, lookup_bits: usize) -> Self {
         self.lookup_bits = lookup_bits;
+        self
+    }
+
+    pub fn setup_for_test(mut self) -> Self {
+        // set the value big enough for testing ...
+        self.test_only = true;
+        self.num_advice_per_phase = vec![30];
+        self.num_fixed = 5;
+        self.num_lookup_advice_per_phase = vec![10];
         self
     }
 
@@ -133,14 +145,14 @@ impl <'a, 'c, F: ScalarField> BaseCircuitBuilder<'a, 'c, F> {
         },];
 
         let num_advice_per_phase = total_advice_per_phase
-            .iter()
+            .into_iter()
             .map(|count| (count + max_rows - 1) / max_rows)
             .collect::<Vec<_>>();
 
         let total_lookup_advice_per_phase = vec![self.ctx.cells_to_lookup.len()];
 
         let num_lookup_advice_per_phase = total_lookup_advice_per_phase
-            .iter()
+            .into_iter()
             .map(|count| (count + max_rows - 1) / max_rows)
             .collect::<Vec<_>>();
 
@@ -154,14 +166,18 @@ impl <'a, 'c, F: ScalarField> BaseCircuitBuilder<'a, 'c, F> {
             num_fixed,
             k,
             lookup_bits: self.config.lookup_bits(),
+            test_only: false,
         };
 
-        println!("stat {}, {}, {}", self.ctx.total_advice, self.ctx.total_lookup_cells[0], self.ctx.total_fixed);
         params
     }
 
     pub fn finalize(&mut self) -> usize {
-        self.config.finalize(&mut self.ctx)
+        let ret = self.config.finalize(&mut self.ctx);
+        let ph = self.ctx.current_phase();
+        println!("stat till phase {}: ad {}, lv {}, fx {}", ph,
+            self.ctx.total_advice, self.ctx.total_lookup_cells[ph], self.ctx.total_fixed);
+        ret
     }    
 
 }

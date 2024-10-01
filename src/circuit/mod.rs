@@ -39,7 +39,7 @@ impl<F: ScalarField> BaseConfig<F> {
             params.num_fixed,
             params.lookup_bits,
             0,
-            params.k    ,
+            params.k,
         );
 
         let instance = meta.instance_column();
@@ -73,6 +73,7 @@ impl<C: IrConfig> BaseCircuit<C> {
     }
 
     pub fn with_params(mut self, config_params: BaseConfigParams) -> Self {
+        config_params.apply();
         self.config_params = config_params;
         self
     }
@@ -136,8 +137,17 @@ where
                 let mut builder = BaseCircuitBuilder::new(config.range(), region);
                 constrain_halo2(&mut builder, &self.halo2_state);
 
-                builder.finalize();
-                Ok(builder.assigned_instances)
+                if self.config_params.test_only {
+                    let calc_param = builder.config(self.config_params.k, Some(20));
+                    calc_param.apply();
+                    Err(PlonkError::Synthesis)
+                } else {
+                    // don't call finalize in test mode or the lookup record would
+                    // be erased
+                    builder.finalize();
+                    Ok(builder.assigned_instances)
+                }
+                
             },
         )?;
         // sanity checks.
