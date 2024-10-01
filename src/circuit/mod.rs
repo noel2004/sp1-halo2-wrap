@@ -80,6 +80,7 @@ impl<C: IrConfig> BaseCircuit<C> {
 
     pub fn with_instances(mut self, public_inputs: &[u32]) -> Self {
         assert_eq!(32, public_inputs.len());
+        println!("PUBLIC INSTANCE: {:?}", public_inputs);
         self.instances = public_inputs
             .iter()
             .map(|b| Fr::from(*b as u64))

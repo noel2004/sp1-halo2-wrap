@@ -125,11 +125,16 @@ pub fn keygen<
 ) -> ProvingKey<G1Affine> {
     let base_circuit = setup(operations, witness, None);
     let kzg_params = read_params(base_circuit.params().k as u32);
-    gen_pk(
+    let pk_file = Path::new("halo2_final.pk");
+    let pk = gen_pk(
         &kzg_params,
         &base_circuit,
-        Some(Path::new("halo2_final.pk")),
-    )
+        Some(pk_file),
+    );
+
+    // move the file so to avoiding unexpected use of a pk file stored before
+    std::fs::rename(pk_file, Path::new("halo2_final_bak.pk")).unwrap();
+    pk
 }
 
 /// prove
