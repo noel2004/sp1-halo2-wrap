@@ -27,7 +27,7 @@ fn gen_rng() -> impl rand::Rng + Send {
     rand_xorshift::XorShiftRng::from_seed(seed)
 }
 
-pub fn builder_param(k: usize, path: Option<&Path>) -> BaseConfigParams {
+pub fn builder_param(k: usize, path: Option<&str>) -> BaseConfigParams {
 
     // read from file
     if let Some(path) = path {
@@ -50,7 +50,7 @@ pub fn builder_param(k: usize, path: Option<&Path>) -> BaseConfigParams {
 fn setup<C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBear, 4>> + Debug>(
     operations: TracedVec<DslIr<C>>,
     witness: Witness<C>,
-    public_inputs: &[u32],
+    public_inputs: Option<&[u32]>,
 ) -> BaseCircuit<C> {
 
     let config_params = BaseConfigParams::load().unwrap();
@@ -65,9 +65,7 @@ fn setup<C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBe
         };
         state.load_witness(witness.clone());
     
-        let test_circuit = BaseCircuit::new(state)
-            .with_params(test_params)
-            .with_instances(public_inputs);
+        let test_circuit = BaseCircuit::new(state).with_params(test_params);
 
         let ret = MockProver::run(
             test_circuit.params().k as u32,
@@ -88,9 +86,15 @@ fn setup<C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBe
     };
     state.load_witness(witness);
 
-    BaseCircuit::new(state)
-        .with_params(config_params)
-        .with_instances(public_inputs)
+    let circuit = BaseCircuit::new(state)
+        .with_params(config_params);
+
+    if let Some(pi) = public_inputs {
+        circuit.with_instances(pi)
+    } else {
+        circuit
+    }
+        
 }
 
 /// Executes the prover in testing mode with a circuit definition and witness.
@@ -101,7 +105,7 @@ pub fn mock<
     witness: Witness<C>,
     public_inputs: &[u32],
 ) {
-    let base_circuit = setup(operations, witness, public_inputs);
+    let base_circuit = setup(operations, witness, Some(public_inputs));
     let instances = base_circuit.instances();
     MockProver::run(
         base_circuit.params().k as u32,
@@ -119,7 +123,7 @@ pub fn keygen<
     operations: TracedVec<DslIr<C>>,
     witness: Witness<C>,
 ) -> ProvingKey<G1Affine> {
-    let base_circuit = setup(operations, witness, &[]);
+    let base_circuit = setup(operations, witness, None);
     let kzg_params = read_params(base_circuit.params().k as u32);
     gen_pk(
         &kzg_params,
@@ -137,7 +141,7 @@ pub fn prove<
     witness: Witness<C>,
     public_inputs: &[u32],
 ) -> Snark {
-    let base_circuit = setup(operations, witness, public_inputs);
+    let base_circuit = setup(operations, witness, Some(public_inputs));
     let kzg_params = read_params(base_circuit.params().k as u32);
     let mut rng = gen_rng();
     gen_snark_shplonk(&kzg_params, pk, base_circuit, &mut rng, None::<&str>)

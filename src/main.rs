@@ -127,7 +127,7 @@ fn main() {
     }
     witness.write_vkey_hash(vkey_digest);
 
-    builder_param(22, None).apply();
+    builder_param(22, Some("setup.json")).apply();
 
     tracing::info!("run halo2 bn254 mock prover");
     mock(
