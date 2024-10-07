@@ -12,7 +12,10 @@ For snark prove, we need param files named as "kzg_bn254_`{degree}`.srs" and put
 + Following stuff would be generated for a successful run
 
   * `proof-processed.bin`: a sp1 proof which has been under "wrap bn254" phase. If we use this proof for another proof run (copy it as `proof-with-pis.bin`), the `--preprocess` parameter can be omitted
-  * `halo2_final_bak.pk`: the cached pk, rename it as `halo2_final.pk` would cause program read pk instead of generate it ad-hoc. Notice: if program for `sproll-evm` or snark-verifier has been updated, **never** read a out-dated pk
+  * `halo2_final_bak.pk`: the cached pk, rename it as `halo2_final.pk` would cause program read pk instead of generate it ad-hoc. **We do not encourage to put `halo2_final.pk` under working directory except for everything has been confirmed and a batch of proving tasks would be launching.** And if a cached pk file has been put into disk, it **MUST** be removed under following conditions: 
+    + The setup of circuit (`setup.json`) is changed, or being removed for a auto-calc setup
+    + The upstream `sproll-evm` which sp1 proof is come from has been updated
+    + `snark-verifier` which the crate depend on has been updated
   * `sp1_vk`: the output vk for the halo2-wrapping circuit, written by `bincode`
   * `snark_proof`: the output snark proof, wirtten by `bincode`
   * `snark_proof.json`: the output snark proof in json form
