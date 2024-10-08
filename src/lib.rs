@@ -43,7 +43,7 @@ pub fn builder_param(k: usize, path: Option<&str>) -> BaseConfigParams {
 
     BaseConfigParams::default()
     .use_k(k)
-    .use_lookup_bits(k-1)
+    .use_lookup_bits(if k < 24 {k-1} else {k-2}) // no too many reasons, just more compatible with some other circuits' setups 
 }
 
 /// The core entry to generate halo2 circuit for sp1 proof
