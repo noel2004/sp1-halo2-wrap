@@ -143,9 +143,9 @@ fn main() {
         tracing::info!("start proving");
         let pk = snark_keygen(operations.clone(), witness.clone());
 
-        let mut fd = File::create("sp1_vk").unwrap();
+        let mut fd = File::create("sp1.vk").unwrap();
         pk.get_vk().write(&mut fd, SerdeFormat::Processed).unwrap();
-        tracing::info!("dumped vk as sp1_vk (format: Processed)");
+        tracing::info!("dumped vk as sp1.vk (format: Processed)");
 
         let snark = snark_prove(&pk, operations, witness, &committed_values_digest_bytes);
 
