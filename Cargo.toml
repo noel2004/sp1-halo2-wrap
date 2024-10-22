@@ -9,9 +9,9 @@ p3-field = "0.1.4-succinct"
 p3-bn254-fr = "0.1.4-succinct"
 sp1-sdk = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019" }
 sp1-stark = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019" }
-sp1-prover = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019" }
+sp1-prover = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019", features = ["native-gnark"] }
 sp1-recursion-compiler = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019" }
-sp1-recursion-circuit = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019" }
+sp1-recursion-circuit = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019", features = ["native-gnark"]  }
 zkhash = { git = "https://github.com/HorizenLabs/poseidon2.git", rev = "bb476b9" }
 num = "0.4"
 num-bigint = "0.4"
