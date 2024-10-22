@@ -123,7 +123,7 @@ fn main() {
 
     for bv in committed_values_digest_bytes.iter() {
         // note the commited_values_digest in Witness is useless
-        witness.write_commited_values_digest(p3_bn254_fr::Bn254Fr::from_canonical_u32(*bv));
+        witness.write_committed_values_digest(p3_bn254_fr::Bn254Fr::from_canonical_u32(*bv));
     }
     witness.write_vkey_hash(vkey_digest);
 

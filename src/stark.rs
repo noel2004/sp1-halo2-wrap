@@ -48,7 +48,7 @@ pub fn build_wrap_circuit(
     contains_global_bus: bool,
 ) -> TracedVec<DslIr<OuterC>> {
 
-    tracing::info!("machine contain global bus {contains_global_bus}, proof has global {}", template_proof.contains_global_main_commitment());
+    tracing::info!("machine contain global bus {contains_global_bus}");
 
     let outer_config = OuterSC::new();
     let mut challenger = outer_config.challenger();
@@ -161,7 +161,7 @@ pub fn build_wrap_circuit(
 
     let commited_values_digest_bytes = pv_committed_values_digest_bytes.map(|_| {
         let digest_byte = builder.witness_var();
-        builder.commit_commited_values_digest_circuit(digest_byte);
+        builder.commit_committed_values_digest_circuit(digest_byte);
         digest_byte
     });
 

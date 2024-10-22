@@ -364,7 +364,7 @@ where
                 assert!(vkey_hash.is_none());
                 vkey_hash = Some(vars[&a.idx]);
             }
-            DslIr::CircuitCommitCommitedValuesDigest(a) => {
+            DslIr::CircuitCommitCommittedValuesDigest(a) => {
                 // assert!(committed_values_digest.is_none());
                 // committed_values_digest = Some(vars[&a.idx]);
                 // println!("commit pv {}", a.idx);

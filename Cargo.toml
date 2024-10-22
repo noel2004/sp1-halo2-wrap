@@ -7,11 +7,11 @@ edition = "2021"
 p3-baby-bear = { version = "0.1.4-succinct", features = ["nightly-features"] }
 p3-field = "0.1.4-succinct"
 p3-bn254-fr = "0.1.4-succinct"
-sp1-sdk = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0914" }
-sp1-stark = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0914" }
-sp1-prover = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0914" }
-sp1-recursion-compiler = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0914" }
-sp1-recursion-circuit = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0914" }
+sp1-sdk = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019" }
+sp1-stark = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019" }
+sp1-prover = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019" }
+sp1-recursion-compiler = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019" }
+sp1-recursion-circuit = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019" }
 zkhash = { git = "https://github.com/HorizenLabs/poseidon2.git", rev = "bb476b9" }
 num = "0.4"
 num-bigint = "0.4"
@@ -24,7 +24,7 @@ tracing = "0.1"
 clap = { version = "4", features = ["derive"] }
 
 #following dep is only used for stark adapter
-sp1-recursion-core = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-0914" }
+sp1-recursion-core = { git = "https://github.com/scroll-tech/sp1.git", branch = "scroll-dev-1019" }
 
 # [patch."https://github.com/scroll-tech/sp1.git"]
 # sp1-sdk = { path = "../../sp1/crates/sdk"}
@@ -46,13 +46,13 @@ rand_xorshift = "0.3"
 halo2curves = { git = "https://github.com/scroll-tech/halo2curves", branch = "v0.1.0" }
 
 # [patch."https://github.com/scroll-tech/sp1.git"]
-# sp1-sdk = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0-rc1" }
-# sp1-stark = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0-rc1" }
-# sp1-prover = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0-rc1" }
-# sp1-recursion-compiler = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0-rc1" }
-# sp1-recursion-circuit-v2 = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0-rc1" }
-# sp1-recursion-core-v2 = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0-rc1" }
-# sp1-recursion-program = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0-rc1" }
+# sp1-sdk = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0" }
+# sp1-stark = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0" }
+# sp1-prover = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0" }
+# sp1-recursion-compiler = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0" }
+# sp1-recursion-circuit-v2 = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0" }
+# sp1-recursion-core-v2 = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0" }
+# sp1-recursion-program = { git = "https://github.com/succinctlabs/sp1.git", tag = "release/v3.0.0" }
 
 #[patch."https://github.com/privacy-scaling-explorations/halo2.git"]
 #halo2_proofs = { git = "https://github.com/scroll-tech/halo2.git", branch = "feat/sp1-halo2" }
