@@ -474,6 +474,25 @@ impl BabyBearExt4Chip {
         )
     }
 
+    pub fn scalar_div(
+        &self,
+        ctx: &mut Context<Fr>,
+        a: AssignedBabyBearExt4,
+        b: AssignedBabyBear,
+    ) -> AssignedBabyBearExt4 {
+        let b_val = b.as_baby_bear();
+        let b_inv = b_val.map(|b_val|b_val.try_inverse().unwrap());
+
+        let c = self.load_witness(ctx, (a.as_extension_field().zip(b_inv).map(|(a, b_inv)| a * b_inv)).as_ref());
+        // constraint a = b * c
+        let prod = self.scalar_mul(ctx, c, b);
+        self.assert_equal(ctx, a, prod);
+
+        c.debug_assert_and_return(
+            a.as_extension_field().zip(b.as_baby_bear()).map(|(a, b)| a*b.try_inverse().unwrap())
+        )
+    }
+
     pub fn select(
         &self,
         ctx: &mut Context<Fr>,

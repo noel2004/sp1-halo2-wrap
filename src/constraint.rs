@@ -91,156 +91,161 @@ where
         match instruction {
             DslIr::ImmV(a, b) => {
                 let x = gate.load_constant(ctx, convert_fr(b));
-                vars.insert(a.0, x);
+                vars.insert(a.idx, x);
             }
             DslIr::ImmF(a, b) => {
                 let x = f_chip.load_constant(ctx, b);
-                felts.insert(a.0, x);
+                felts.insert(a.idx, x);
             }
             DslIr::ImmE(a, b) => {
                 let x = ext_chip.load_constant(ctx, b);
-                exts.insert(a.0, x);
+                exts.insert(a.idx, x);
             }
             DslIr::AddV(a, b, c) => {
-                let x = gate.add(ctx, vars[&b.0], vars[&c.0]);
-                vars.insert(a.0, x);
+                let x = gate.add(ctx, vars[&b.idx], vars[&c.idx]);
+                vars.insert(a.idx, x);
             }
             DslIr::AddVI(a, b, c) => {
-                let tmp =  gate.load_constant(ctx, convert_fr(c));
-                let x = gate.add(ctx, vars[&b.0], tmp);
-                vars.insert(a.0, x);
+                let tmp = gate.load_constant(ctx, convert_fr(c));
+                let x = gate.add(ctx, vars[&b.idx], tmp);
+                vars.insert(a.idx, x);
             }
             DslIr::AddF(a, b, c) => {
-                let x = f_chip.add(ctx, felts[&b.0], felts[&c.0]);
-                felts.insert(a.0, x);
+                let x = f_chip.add(ctx, felts[&b.idx], felts[&c.idx]);
+                felts.insert(a.idx, x);
             }
             DslIr::AddFI(a, b, c) => {
                 let tmp = f_chip.load_constant(ctx, c);
-                let x = f_chip.add(ctx, felts[&b.0], tmp);
-                felts.insert(a.0, x);
+                let x = f_chip.add(ctx, felts[&b.idx], tmp);
+                felts.insert(a.idx, x);
             }
             DslIr::AddE(a, b, c) => {
-                let x = ext_chip.add(ctx, exts[&b.0], exts[&c.0]);
-                exts.insert(a.0, x);
+                let x = ext_chip.add(ctx, exts[&b.idx], exts[&c.idx]);
+                exts.insert(a.idx, x);
             }
             DslIr::AddEF(a, b, c) => {
-                let mut x = exts[&b.0];
-                x.0[0] = f_chip.add(ctx, x.0[0], felts[&c.0]);
-                exts.insert(a.0, x);
+                let mut x = exts[&b.idx];
+                x.0[0] = f_chip.add(ctx, x.0[0], felts[&c.idx]);
+                exts.insert(a.idx, x);
             }
             DslIr::AddEFI(a, b, c) => {
                 let tmp = f_chip.load_constant(ctx, c);
-                let mut x = exts[&b.0];
+                let mut x = exts[&b.idx];
                 x.0[0] = f_chip.add(ctx, x.0[0], tmp);
-                exts.insert(a.0, x);
+                exts.insert(a.idx, x);
             }
             DslIr::AddEI(a, b, c) => {
                 let tmp = ext_chip.load_constant(ctx, c);
-                let x = ext_chip.add(ctx, exts[&b.0], tmp);
-                exts.insert(a.0, x);
+                let x = ext_chip.add(ctx, exts[&b.idx], tmp);
+                exts.insert(a.idx, x);
             }
             DslIr::AddEFFI(a, b, c) => {
                 let mut x = ext_chip.load_constant(ctx, c);
-                x.0[0] = f_chip.add(ctx, x.0[0], felts[&b.0]);
-                exts.insert(a.0, x);
+                x.0[0] = f_chip.add(ctx, x.0[0], felts[&b.idx]);
+                exts.insert(a.idx, x);
             }
             DslIr::SubV(a, b, c) => {
-                let x = gate.sub(ctx, vars[&b.0], vars[&c.0]);
-                vars.insert(a.0, x);
+                let x = gate.sub(ctx, vars[&b.idx], vars[&c.idx]);
+                vars.insert(a.idx, x);
             }
             DslIr::SubF(a, b, c) => {
-                let x = f_chip.sub(ctx, felts[&b.0], felts[&c.0]);
-                felts.insert(a.0, x);
+                let x = f_chip.sub(ctx, felts[&b.idx], felts[&c.idx]);
+                felts.insert(a.idx, x);
             }
             DslIr::SubFI(a, b, c) => {
                 let tmp = f_chip.load_constant(ctx, c);
-                let x = f_chip.sub(ctx, felts[&b.0], tmp);
-                felts.insert(a.0, x);
+                let x = f_chip.sub(ctx, felts[&b.idx], tmp);
+                felts.insert(a.idx, x);
             }
             DslIr::SubE(a, b, c) => {
-                let x = ext_chip.sub(ctx, exts[&b.0], exts[&c.0]);
-                exts.insert(a.0, x);
+                let x = ext_chip.sub(ctx, exts[&b.idx], exts[&c.idx]);
+                exts.insert(a.idx, x);
             }
             DslIr::SubEF(a, b, c) => {
-                let mut x = exts[&b.0];
-                x.0[0] = f_chip.sub(ctx, x.0[0], felts[&c.0]);
-                exts.insert(a.0, x);
+                let mut x = exts[&b.idx];
+                x.0[0] = f_chip.sub(ctx, x.0[0], felts[&c.idx]);
+                exts.insert(a.idx, x);
             }
             DslIr::SubEI(a, b, c) => {
                 let tmp = ext_chip.load_constant(ctx, c);
-                let x = ext_chip.sub(ctx, exts[&b.0], tmp);
-                exts.insert(a.0, x);
+                let x = ext_chip.sub(ctx, exts[&b.idx], tmp);
+                exts.insert(a.idx, x);
             }
             DslIr::SubEIN(a, b, c) => {
                 let tmp = ext_chip.load_constant(ctx, b);
-                let x = ext_chip.sub(ctx, tmp, exts[&c.0]);
-                exts.insert(a.0, x);
+                let x = ext_chip.sub(ctx, tmp, exts[&c.idx]);
+                exts.insert(a.idx, x);
             }
             DslIr::MulV(a, b, c) => {
-                let x = gate.mul(ctx, vars[&b.0], vars[&c.0]);
-                vars.insert(a.0, x);
+                let x = gate.mul(ctx, vars[&b.idx], vars[&c.idx]);
+                vars.insert(a.idx, x);
             }
             DslIr::MulVI(a, b, c) => {
                 let tmp = gate.load_constant(ctx, convert_fr(c));
-                let x = gate.mul(ctx, vars[&b.0], tmp);
-                vars.insert(a.0, x);
+                let x = gate.mul(ctx, vars[&b.idx], tmp);
+                vars.insert(a.idx, x);
             }
             DslIr::MulF(a, b, c) => {
-                let x = f_chip.mul(ctx, felts[&b.0], felts[&c.0]);
-                felts.insert(a.0, x);
+                let x = f_chip.mul(ctx, felts[&b.idx], felts[&c.idx]);
+                felts.insert(a.idx, x);
             }
             DslIr::MulFI(a, b, c) => {
                 let tmp = f_chip.load_constant(ctx, c);
-                let x = f_chip.mul(ctx, felts[&b.0], tmp);
-                felts.insert(a.0, x);
+                let x = f_chip.mul(ctx, felts[&b.idx], tmp);
+                felts.insert(a.idx, x);
             }
             DslIr::MulE(a, b, c) => {
-                let x = ext_chip.mul(ctx, exts[&b.0], exts[&c.0]);
-                exts.insert(a.0, x);
+                let x = ext_chip.mul(ctx, exts[&b.idx], exts[&c.idx]);
+                exts.insert(a.idx, x);
             }
             DslIr::MulEI(a, b, c) => {
                 let tmp = ext_chip.load_constant(ctx, c);
-                let x = ext_chip.mul(ctx, exts[&b.0], tmp);
-                exts.insert(a.0, x);
+                let x = ext_chip.mul(ctx, exts[&b.idx], tmp);
+                exts.insert(a.idx, x);
             }
             DslIr::MulEF(a, b, c) => {
-                let x = ext_chip.scalar_mul(ctx, exts[&b.0], felts[&c.0]);
-                exts.insert(a.0, x);
+                let x = ext_chip.scalar_mul(ctx, exts[&b.idx], felts[&c.idx]);
+                exts.insert(a.idx, x);
             }
             DslIr::DivFIN(a, b, c) => {
                 // a = b / c
                 let tmp = f_chip.load_constant(ctx, b);
-                let x = f_chip.div(ctx, tmp, felts[&c.0]);
-                felts.insert(a.0, x);
+                let x = f_chip.div(ctx, tmp, felts[&c.idx]);
+                felts.insert(a.idx, x);
             }
             DslIr::DivE(a, b, c) => {
-                let x = ext_chip.div(ctx, exts[&b.0], exts[&c.0]);
-                exts.insert(a.0, x);
+                let x = ext_chip.div(ctx, exts[&b.idx], exts[&c.idx]);
+                exts.insert(a.idx, x);
             }
+            DslIr::DivEF(a, b, c) => {
+                let x = ext_chip.scalar_div(ctx, exts[&b.idx], felts[&c.idx]);
+                //println!("divef assigned result {:?}", x.0[0].value.cell);
+                exts.insert(a.idx, x);
+            }            
             DslIr::DivEIN(a, b, c) => {
                 let tmp = ext_chip.load_constant(ctx, b);
-                let x = ext_chip.div(ctx, tmp, exts[&c.0]);
-                exts.insert(a.0, x);
+                let x = ext_chip.div(ctx, tmp, exts[&c.idx]);
+                exts.insert(a.idx, x);
             }
             DslIr::NegE(a, b) => {
-                let x = ext_chip.neg(ctx, exts[&b.0]);
-                exts.insert(a.0, x);
+                let x = ext_chip.neg(ctx, exts[&b.idx]);
+                exts.insert(a.idx, x);
             }
             DslIr::CircuitNum2BitsV(value, bits, output) => {
                 let shortened_bits = (*bits).min(Fr::NUM_BITS as usize);
-                let mut x = gate.num_to_bits(ctx, vars[&value.0], shortened_bits);
+                let mut x = gate.num_to_bits(ctx, vars[&value.idx], shortened_bits);
                 let zero = gate.load_zero(ctx);
                 x.resize(*bits, zero);
                 for (o, x) in output.into_iter().zip_eq(x) {
-                    vars.insert(o.0, x);
+                    vars.insert(o.idx, x);
                 }
             }
             DslIr::CircuitNum2BitsF(value, output) => {
-                let val = f_chip.reduce(ctx, felts[&value.0]);
+                let val = f_chip.reduce(ctx, felts[&value.idx]);
                 let x = gate.num_to_bits(ctx, val.value, 32); // C::F::bits());
                 assert!(output.len() <= x.len());
                 for (o, x) in output.into_iter().zip(x) {
-                    vars.insert(o.0, x);
+                    vars.insert(o.idx, x);
                 }
             }
             DslIr::CircuitPoseidon2Permute(state_vars) => {
@@ -287,111 +292,113 @@ where
                     internal_rc: internal_round_constants,
                 };
 
-                let mut state = Poseidon2State::<Fr, T>::new(state_vars.map(|x| vars[&x.0]));
+                let mut state = Poseidon2State::<Fr, T>::new(state_vars.map(|x| vars[&x.idx]));
                 state.permutation(ctx, gate.0, &params);
                 for (i, v) in state_vars.iter().enumerate() {
-                    *vars.get_mut(&v.0).unwrap() = state.s[i];
+                    *vars.get_mut(&v.idx).unwrap() = state.s[i];
                 }
             }
             DslIr::CircuitSelectV(cond, a, b, out) => {
-                let x = gate.select(ctx, vars[&a.0], vars[&b.0], vars[&cond.0]);
-                vars.insert(out.0, x);
+                let x = gate.select(ctx, vars[&a.idx], vars[&b.idx], vars[&cond.idx]);
+                vars.insert(out.idx, x);
             }
             DslIr::CircuitSelectF(cond, a, b, out) => {
-                let x = f_chip.select(ctx, vars[&cond.0], felts[&a.0], felts[&b.0]);
-                felts.insert(out.0, x);
+                let x = f_chip.select(ctx, vars[&cond.idx], felts[&a.idx], felts[&b.idx]);
+                felts.insert(out.idx, x);
             }
             DslIr::CircuitSelectE(cond, a, b, out) => {
-                let x = ext_chip.select(ctx, vars[&cond.0], exts[&a.0], exts[&b.0]);
-                exts.insert(out.0, x);
+                let x = ext_chip.select(ctx, vars[&cond.idx], exts[&a.idx], exts[&b.idx]);
+                exts.insert(out.idx, x);
             }
             DslIr::CircuitExt2Felt(a, b) => {
                 for (i, _) in a.iter().enumerate() {
-                    felts.insert(a[i].0, exts[&b.0].0[i]);
+                    felts.insert(a[i].idx, exts[&b.idx].0[i]);
                 }
             }
             DslIr::AssertEqV(a, b) => {
-                ctx.constrain_equal(&vars[&a.0], &vars[&b.0]);
+                ctx.constrain_equal(&vars[&a.idx], &vars[&b.idx]);
             }
             DslIr::AssertEqVI(a, b) => {
-                gate.assert_is_const(ctx, &vars[&a.0], &convert_fr(b));
+                gate.assert_is_const(ctx, &vars[&a.idx], &convert_fr(b));
             }
             DslIr::AssertEqF(a, b) => {
-                f_chip.assert_equal(ctx, felts[&a.0], felts[&b.0]);
+                f_chip.assert_equal(ctx, felts[&a.idx], felts[&b.idx]);
             }
             DslIr::AssertEqFI(a, b) => {
                 let tmp = f_chip.load_constant(ctx, b);
-                f_chip.assert_equal(ctx, felts[&a.0], tmp);
+                f_chip.assert_equal(ctx, felts[&a.idx], tmp);
             }
             DslIr::AssertEqE(a, b) => {
-                ext_chip.assert_equal(ctx, exts[&a.0], exts[&b.0]);
+                ext_chip.assert_equal(ctx, exts[&a.idx], exts[&b.idx]);
             }
             DslIr::AssertEqEI(a, b) => {
                 let tmp = ext_chip.load_constant(ctx, b);
-                ext_chip.assert_equal(ctx, exts[&a.0], tmp);
+                ext_chip.assert_equal(ctx, exts[&a.idx], tmp);
             }
             DslIr::PrintV(a) => {
-                println!("PrintV: {:?}", vars[&a.0].value());
+                println!("PrintV: {:?}", vars[&a.idx].value());
             }
             DslIr::PrintF(a) => {
-                println!("PrintF: {:?}", felts[&a.0].value.value());
+                println!("PrintF: {:?}", felts[&a.idx].value.value());
             }
             DslIr::PrintE(a) => {
                 println!("PrintE:");
-                for x in exts[&a.0].0.iter() {
+                for x in exts[&a.idx].0.iter() {
                     println!("{:?}", x.value.value());
                 }
             }
             DslIr::WitnessVar(a, b) => {
+                // println!("witness var {} at {}", b, a.idx);
                 let x = gate.load_witness(ctx, convert_fr(halo2_state.vars.get(b).unwrap()));
-                vars.insert(a.0, x);
+                vars.insert(a.idx, x);
             }
             DslIr::WitnessFelt(a, b) => {
                 let x = f_chip.load_witness(ctx, Value::known(halo2_state.felts.get(b).unwrap()));
-                felts.insert(a.0, x);
+                felts.insert(a.idx, x);
             }
             DslIr::WitnessExt(a, b) => {
                 let x = ext_chip.load_witness(ctx, Value::known(halo2_state.exts.get(b).unwrap()));
-                exts.insert(a.0, x);
+                exts.insert(a.idx, x);
             }
             DslIr::CircuitCommitVkeyHash(a) => {
                 assert!(vkey_hash.is_none());
-                vkey_hash = Some(vars[&a.0]);
+                vkey_hash = Some(vars[&a.idx]);
             }
             DslIr::CircuitCommitCommitedValuesDigest(a) => {
-                // this inst would be call 32 bytes and we construct an array for hash
-
-                //assert!(committed_values_digest.is_none());
-                //committed_values_digest = Some(vars[&a.0]);
-                committed_values_bytes.push(vars[&a.0]);
+                // assert!(committed_values_digest.is_none());
+                // committed_values_digest = Some(vars[&a.idx]);
+                // println!("commit pv {}", a.idx);
+                committed_values_bytes.push(vars[&a.idx]);
             }
             DslIr::CircuitFelts2Ext(a, b) => {
                 let x = AssignedBabyBearExt4(
                     a.iter()
-                        .map(|a| felts[&a.0])
+                        .map(|a| felts[&a.idx])
                         .collect_vec()
                         .try_into()
                         .unwrap(),
                 );
-                exts.insert(b.0, x);
+                exts.insert(b.idx, x);
             }
             DslIr::ReduceE(a) => {
                 // reduce each field in ext?
-                let val = AssignedBabyBearExt4(exts[&a.0].0.map(|v| f_chip.reduce(ctx, v)));
-                exts.insert(a.0, val);
+                let val = AssignedBabyBearExt4(exts[&a.idx].0.map(|v| f_chip.reduce(ctx, v)));
+                exts.insert(a.idx, val);
                 //tracing::debug!("not recognized ReduceE");
             }
             DslIr::CycleTracker(_) => {}
+            DslIr::CycleTrackerV2Enter(_) => {}
+            DslIr::CycleTrackerV2Exit => {}
             DslIr::CircuitFelt2Var(a, b) => {
-                let val = f_chip.reduce(ctx, felts[&a.0]);
-                vars.insert(b.0, val.value);
+                let val = f_chip.reduce(ctx, felts[&a.idx]);
+                vars.insert(b.idx, val.value);
             }
             _ => panic!("unsupported {:?}", instruction),
         };
     }
+
     let _vkey_hash = vkey_hash.unwrap_or_else(|| gate.load_zero(ctx));
     // TODO: constraint vk as constant
-    assert_eq!(committed_values_bytes.len(), 32);
-    // let committed_values_digest = committed_values_digest.unwrap_or_else(|| ctx.load_zero());
+    assert_eq!(committed_values_bytes.len(), 32);    
     builder.assigned_instances = vec![committed_values_bytes];
 }
