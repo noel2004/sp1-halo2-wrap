@@ -41,9 +41,11 @@ fn main() {
     file = File::open("riscv32im-succinct-zkvm-elf").unwrap();
     let mut elf = Vec::new();
     file.read_to_end(&mut elf).unwrap();
-    let mut prover: SP1Prover = SP1Prover::new();
     // import: sp1 would load predefined vk map if this flag has been set
     // and not accept our vk (changed since being hacked) even embedded in snark
+    std::env::set_var("VERIFY_VK", "false");    
+    let mut prover: SP1Prover = SP1Prover::new();
+
     prover.vk_verification = false;
 
     tracing::info!("setup elf");
