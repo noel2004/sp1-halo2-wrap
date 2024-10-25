@@ -1,9 +1,6 @@
 use halo2_base::{
     gates::{flex_gate::FlexGateConfig, range::RangeConfig, GateInstructions, RangeInstructions},
-    halo2_proofs::{
-        circuit::Value,
-        halo2curves::bn256::Fr,
-    },
+    halo2_proofs::{circuit::Value, halo2curves::bn256::Fr},
     utils::{bigint_to_fe, biguint_to_fe, bit_length, fe_to_bigint, BigPrimeField},
     AssignedValue, Context, QuantumCell,
 };
@@ -34,7 +31,7 @@ pub struct AssignedBabyBear {
 
 impl AssignedBabyBear {
     pub fn as_baby_bear(&self) -> Value<BabyBear> {
-        self.value.value().map(|fr_value|{
+        self.value.value().map(|fr_value| {
             let mut b_int = fe_to_bigint(fr_value) % BabyBear::ORDER_U32;
             if b_int < BigInt::from(0) {
                 b_int += BabyBear::ORDER_U32;
@@ -44,8 +41,7 @@ impl AssignedBabyBear {
     }
 
     pub fn debug_assert_and_return(self, r: Value<BabyBear>) -> Self {
-        let checked_v = self.as_baby_bear()
-        .zip(r).map(|(a, b)|{
+        let checked_v = self.as_baby_bear().zip(r).map(|(a, b)| {
             debug_assert_eq!(a, b);
             a
         });
@@ -55,7 +51,7 @@ impl AssignedBabyBear {
 }
 
 /// sugar for wrapping gate which support advanced GateInstruction
-pub struct GateChip<'a> (pub &'a FlexGateConfig<Fr>);
+pub struct GateChip<'a>(pub &'a FlexGateConfig<Fr>);
 
 impl<'a> GateChip<'a> {
     pub fn add(
@@ -64,7 +60,8 @@ impl<'a> GateChip<'a> {
         a: AssignedValue<Fr>,
         b: AssignedValue<Fr>,
     ) -> AssignedValue<Fr> {
-        self.0.add(ctx, QuantumCell::Existing(a), QuantumCell::Existing(b))
+        self.0
+            .add(ctx, QuantumCell::Existing(a), QuantumCell::Existing(b))
     }
 
     pub fn sub(
@@ -73,7 +70,8 @@ impl<'a> GateChip<'a> {
         a: AssignedValue<Fr>,
         b: AssignedValue<Fr>,
     ) -> AssignedValue<Fr> {
-        self.0.sub(ctx, QuantumCell::Existing(a), QuantumCell::Existing(b))
+        self.0
+            .sub(ctx, QuantumCell::Existing(a), QuantumCell::Existing(b))
     }
 
     pub fn mul(
@@ -82,7 +80,8 @@ impl<'a> GateChip<'a> {
         a: AssignedValue<Fr>,
         b: AssignedValue<Fr>,
     ) -> AssignedValue<Fr> {
-        self.0.mul(ctx, QuantumCell::Existing(a), QuantumCell::Existing(b))
+        self.0
+            .mul(ctx, QuantumCell::Existing(a), QuantumCell::Existing(b))
     }
 
     pub fn num_to_bits(
@@ -90,7 +89,7 @@ impl<'a> GateChip<'a> {
         ctx: &mut Context<Fr>,
         a: AssignedValue<Fr>,
         range_bits: usize,
-    ) -> Vec<AssignedValue<Fr>>{
+    ) -> Vec<AssignedValue<Fr>> {
         self.0.num_to_bits(ctx, &a, range_bits)
     }
 
@@ -100,8 +99,13 @@ impl<'a> GateChip<'a> {
         a: AssignedValue<Fr>,
         b: AssignedValue<Fr>,
         sel: AssignedValue<Fr>,
-    ) -> AssignedValue<Fr>{
-        self.0.select(ctx, QuantumCell::Existing(a), QuantumCell::Existing(b), QuantumCell::Existing(sel))
+    ) -> AssignedValue<Fr> {
+        self.0.select(
+            ctx,
+            QuantumCell::Existing(a),
+            QuantumCell::Existing(b),
+            QuantumCell::Existing(sel),
+        )
     }
 
     pub fn load_witness(&self, ctx: &mut Context<Fr>, witness: Fr) -> AssignedValue<Fr> {
@@ -116,10 +120,9 @@ impl<'a> GateChip<'a> {
         self.0.load_zero(ctx)
     }
 
-    pub fn assert_is_const(&self, ctx: &mut Context<Fr>, a: &AssignedValue<Fr>, constant: &Fr){
+    pub fn assert_is_const(&self, ctx: &mut Context<Fr>, a: &AssignedValue<Fr>, constant: &Fr) {
         self.0.assert_is_const(ctx, a, *constant);
     }
-
 }
 
 pub struct BabyBearChip {
@@ -140,7 +143,7 @@ impl BabyBearChip {
     }
 
     pub fn load_witness(&self, ctx: &mut Context<Fr>, value: Value<&BabyBear>) -> AssignedBabyBear {
-        let witness = value.map(|value|Fr::from(PrimeField64::as_canonical_u64(value)));
+        let witness = value.map(|value| Fr::from(PrimeField64::as_canonical_u64(value)));
         let assigned_value = self.gate().load_witness(ctx, witness);
         self.range.range_check(ctx, &assigned_value, 31);
         AssignedBabyBear {
@@ -242,7 +245,7 @@ impl BabyBearChip {
         mut b: AssignedBabyBear,
     ) -> AssignedBabyBear {
         let b_val = b.as_baby_bear();
-        let b_inv = b_val.map(|v|v.try_inverse().unwrap());
+        let b_inv = b_val.map(|v| v.try_inverse().unwrap());
         let c = self.load_witness(ctx, (a.as_baby_bear() * b_inv).as_ref());
 
         // constraint a = b * c (mod p)
@@ -264,7 +267,7 @@ impl BabyBearChip {
         );
         self.gate().assert_is_const(ctx, &r, Fr::ZERO);
         // debug_assert_eq!(c.as_baby_bear(), a.as_baby_bear() / b.as_baby_bear());
-        c.debug_assert_and_return(a.as_baby_bear().zip(b.as_baby_bear()).map(|(a,b)|a/b))
+        c.debug_assert_and_return(a.as_baby_bear().zip(b.as_baby_bear()).map(|(a, b)| a / b))
     }
 
     pub fn select(
@@ -369,19 +372,18 @@ pub type BabyBearExt4 = BinomialExtensionField<BabyBear, 4>;
 impl AssignedBabyBearExt4 {
     pub fn as_extension_field(&self) -> Value<BabyBearExt4> {
         let b_val = Value::<Vec<BabyBear>>::from_iter((0..4).map(|i| self.0[i].as_baby_bear()));
-        b_val.map(|b_val|BabyBearExt4::from_base_slice(b_val.as_slice()))
+        b_val.map(|b_val| BabyBearExt4::from_base_slice(b_val.as_slice()))
         //BabyBearExt4::from_base_slice(&b_val)
     }
 
     pub fn debug_assert_and_return(self, r: Value<BabyBearExt4>) -> Self {
-        let checked_v = self.as_extension_field()
-        .zip(r).map(|(a, b)|{
+        let checked_v = self.as_extension_field().zip(r).map(|(a, b)| {
             debug_assert_eq!(a, b);
             a
         });
         assert!(!checked_v.is_none());
         self
-    }    
+    }
 }
 
 impl BabyBearExt4Chip {
@@ -389,9 +391,14 @@ impl BabyBearExt4Chip {
         BabyBearExt4Chip { base }
     }
 
-    pub fn load_witness(&self, ctx: &mut Context<Fr>, value: Value<&BabyBearExt4>) -> AssignedBabyBearExt4 {
+    pub fn load_witness(
+        &self,
+        ctx: &mut Context<Fr>,
+        value: Value<&BabyBearExt4>,
+    ) -> AssignedBabyBearExt4 {
         AssignedBabyBearExt4(
-            value.map(|v|v.as_base_slice())
+            value
+                .map(|v| v.as_base_slice())
                 .transpose_vec(4)
                 .into_iter()
                 .map(|x| self.base.load_witness(ctx, x))
@@ -481,15 +488,23 @@ impl BabyBearExt4Chip {
         b: AssignedBabyBear,
     ) -> AssignedBabyBearExt4 {
         let b_val = b.as_baby_bear();
-        let b_inv = b_val.map(|b_val|b_val.try_inverse().unwrap());
+        let b_inv = b_val.map(|b_val| b_val.try_inverse().unwrap());
 
-        let c = self.load_witness(ctx, (a.as_extension_field().zip(b_inv).map(|(a, b_inv)| a * b_inv)).as_ref());
+        let c = self.load_witness(
+            ctx,
+            (a.as_extension_field()
+                .zip(b_inv)
+                .map(|(a, b_inv)| a * b_inv))
+            .as_ref(),
+        );
         // constraint a = b * c
         let prod = self.scalar_mul(ctx, c, b);
         self.assert_equal(ctx, a, prod);
 
         c.debug_assert_and_return(
-            a.as_extension_field().zip(b.as_baby_bear()).map(|(a, b)| a*b.try_inverse().unwrap())
+            a.as_extension_field()
+                .zip(b.as_baby_bear())
+                .map(|(a, b)| a * b.try_inverse().unwrap()),
         )
     }
 
@@ -561,20 +576,21 @@ impl BabyBearExt4Chip {
         b: AssignedBabyBearExt4,
     ) -> AssignedBabyBearExt4 {
         let b_val = b.as_extension_field();
-        let b_inv = b_val.map(|b_val|b_val.try_inverse().unwrap());
+        let b_inv = b_val.map(|b_val| b_val.try_inverse().unwrap());
 
         let c = self.load_witness(ctx, (a.as_extension_field() * b_inv).as_ref());
         // constraint a = b * c
         let prod = self.mul(ctx, b, c);
         self.assert_equal(ctx, a, prod);
 
-/*         debug_assert_eq!(
+        /*         debug_assert_eq!(
             c.as_extension_field(),
             a.as_extension_field() / b.as_extension_field()
         ); */
         c.debug_assert_and_return(
-            a.as_extension_field().zip(b.as_extension_field())
-            .map(|(a, b)| a / b)
+            a.as_extension_field()
+                .zip(b.as_extension_field())
+                .map(|(a, b)| a / b),
         )
     }
 }

@@ -1,8 +1,8 @@
 use halo2_base::{
     gates::range::{RangeConfig, RangeInstructions, RangeStrategy},
     halo2_proofs::circuit::Region,
-    AssignedValue, Context, ContextParams,
     utils::ScalarField,
+    AssignedValue, Context, ContextParams,
 };
 use serde::{Deserialize, Serialize};
 
@@ -13,7 +13,7 @@ pub struct BaseConfigParams {
     #[serde(
         serialize_with = "serialize_strategy",
         deserialize_with = "deserialize_strategy"
-    )]    
+    )]
     pub strategy: RangeStrategy,
     pub k: usize,
     /// The number of advice columns per phase
@@ -23,7 +23,7 @@ pub struct BaseConfigParams {
     /// The number of bits that can be ranged checked using a special lookup table with values [0, 2<sup>lookup_bits</sup>), if using.
     /// The number of special advice columns that have range lookup enabled per phase
     pub num_lookup_advice_per_phase: Vec<usize>,
-    /// 
+    /// lookup bits
     pub lookup_bits: usize,
 }
 
@@ -87,25 +87,22 @@ impl BaseConfigParams {
         std::env::set_var("BASE_CONFIG_PARAMS", serde_json::to_string(self).unwrap());
     }
 
-
     pub fn load() -> Option<Self> {
-        std::env::var("BASE_CONFIG_PARAMS").ok()
-        .and_then(|loaded|serde_json::from_str(&loaded).ok())
+        std::env::var("BASE_CONFIG_PARAMS")
+            .ok()
+            .and_then(|loaded| serde_json::from_str(&loaded).ok())
     }
-
 }
 
 pub struct BaseCircuitBuilder<'a, 'c, F: ScalarField> {
     ctx: Context<'a, F>,
     config: &'c RangeConfig<F>,
     /// The assigned instances to expose publicly at the end of circuit synthesis
-    pub assigned_instances: Vec<Vec<AssignedValue<F>>>,    
+    pub assigned_instances: Vec<Vec<AssignedValue<F>>>,
 }
 
-impl <'a, 'c, F: ScalarField> BaseCircuitBuilder<'a, 'c, F> {
-
+impl<'a, 'c, F: ScalarField> BaseCircuitBuilder<'a, 'c, F> {
     pub fn new(config: &'c RangeConfig<F>, region: Region<'a, F>) -> Self {
-
         Self {
             ctx: Context::new(
                 region,
@@ -135,14 +132,14 @@ impl <'a, 'c, F: ScalarField> BaseCircuitBuilder<'a, 'c, F> {
     /// Auto-calculate configuration parameters for the circuit
     pub fn config(&self, k: usize, minimum_rows: Option<usize>) -> BaseConfigParams {
         let max_rows = self.ctx.max_rows - minimum_rows.unwrap_or(0);
-        
-        let total_advice_per_phase  = vec![{
+
+        let total_advice_per_phase = vec![{
             // we should has only one context, if not, the total advice may not be
             // used to estimate the advice cols
             assert_eq!(1, self.ctx.advice_alloc.len());
             let (ind, offset) = self.ctx.advice_alloc[0];
             ind * max_rows + offset
-        },];
+        }];
 
         let num_advice_per_phase = total_advice_per_phase
             .into_iter()
@@ -159,7 +156,7 @@ impl <'a, 'c, F: ScalarField> BaseCircuitBuilder<'a, 'c, F> {
         let total_fixed: usize = self.ctx.assigned_constants.len();
         let num_fixed = (total_fixed + (1 << k) - 1) >> k;
 
-        let params = BaseConfigParams {
+        BaseConfigParams {
             strategy: RangeStrategy::Vertical,
             num_advice_per_phase,
             num_lookup_advice_per_phase,
@@ -167,17 +164,16 @@ impl <'a, 'c, F: ScalarField> BaseCircuitBuilder<'a, 'c, F> {
             k,
             lookup_bits: self.config.lookup_bits(),
             test_only: false,
-        };
-
-        params
+        }
     }
 
     pub fn finalize(&mut self) -> usize {
         let ret = self.config.finalize(&mut self.ctx);
         let ph = self.ctx.current_phase();
-        println!("stat till phase {}: ad {}, lv {}, fx {}", ph,
-            self.ctx.total_advice, self.ctx.total_lookup_cells[ph], self.ctx.total_fixed);
+        println!(
+            "stat till phase {}: ad {}, lv {}, fx {}",
+            ph, self.ctx.total_advice, self.ctx.total_lookup_cells[ph], self.ctx.total_fixed
+        );
         ret
-    }    
-
+    }
 }

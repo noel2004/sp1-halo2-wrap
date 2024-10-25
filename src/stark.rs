@@ -6,16 +6,16 @@ use p3_field::AbstractField;
 use sp1_prover::utils::words_to_bytes;
 use sp1_recursion_circuit::witness::Witnessable;
 use sp1_recursion_compiler::config::OuterConfig;
-use sp1_recursion_compiler::ir::{Builder, Config, Ext, Felt, Var, DslIr};
+use sp1_recursion_compiler::ir::{Builder, Config, DslIr, Ext, Felt, Var};
 use sp1_recursion_compiler::prelude::TracedVec;
 use sp1_recursion_core::air::RecursionPublicValues;
-use sp1_recursion_core::stark::BabyBearPoseidon2Outer;
 use sp1_recursion_core::machine::RecursionAir;
-use sp1_stark::{ShardProof, ShardCommitment, StarkGenericConfig, StarkVerifyingKey, MachineProof};
+use sp1_recursion_core::stark::BabyBearPoseidon2Outer;
+use sp1_stark::{MachineProof, ShardCommitment, ShardProof, StarkGenericConfig, StarkVerifyingKey};
 use std::borrow::Borrow;
 
 use sp1_recursion_circuit::challenger::{CanObserveVariable, MultiField32ChallengerVariable};
-use sp1_recursion_circuit::{VerifyingKeyVariable, stark::StarkVerifier};
+use sp1_recursion_circuit::{stark::StarkVerifier, VerifyingKeyVariable};
 
 pub const DIGEST_SIZE: usize = 1;
 
@@ -47,7 +47,6 @@ pub fn build_wrap_circuit(
     template_proof: ShardProof<OuterSC>,
     contains_global_bus: bool,
 ) -> TracedVec<DslIr<OuterC>> {
-
     tracing::info!("machine contain global bus {contains_global_bus}");
 
     let outer_config = OuterSC::new();
@@ -55,11 +54,15 @@ pub fn build_wrap_circuit(
     let outer_machine = RecursionAir::<OuterF, 9>::wrap_machine(outer_config);
 
     // sanity check the machine works (it simply repeat verify_wrap_bn254 on machine with another config)
-    outer_machine.verify(
-        wrap_vk,
-        &MachineProof { shard_proofs: vec![template_proof.clone()] },
-        &mut challenger,
-    ).unwrap();
+    outer_machine
+        .verify(
+            wrap_vk,
+            &MachineProof {
+                shard_proofs: vec![template_proof.clone()],
+            },
+            &mut challenger,
+        )
+        .unwrap();
 
     let mut builder = Builder::<OuterConfig>::default();
     let mut challenger = MultiField32ChallengerVariable::new(&mut builder);
@@ -91,12 +94,19 @@ pub fn build_wrap_circuit(
         //        challenger.observe(template_proof.commitment.global_main_commit.clone());
         // }
         // challenger.observe_slice(&template_proof.public_values[0..self.num_pv_elts()]);
-        let ShardCommitment { global_main_commit, .. } = &proof.commitment;
+        let ShardCommitment {
+            global_main_commit, ..
+        } = &proof.commitment;
         if contains_global_bus {
             challenger.observe_commitment(&mut builder, *global_main_commit);
-        }        
-        challenger.observe_slice(&mut builder, proof.public_values[0..outer_machine.num_pv_elts()].iter().copied());
-   });
+        }
+        challenger.observe_slice(
+            &mut builder,
+            proof.public_values[0..outer_machine.num_pv_elts()]
+                .iter()
+                .copied(),
+        );
+    });
 
     // equal to following code:
     // let global_permutation_challenges: [SC::Challenge; 2] = array::from_fn(|_| {
@@ -107,13 +117,20 @@ pub fn build_wrap_circuit(
     //     }
     // });
     let global_permutation_challenges = if contains_global_bus {
-        (0..2).map(|_| challenger.sample_ext(&mut builder)).collect::<Vec<_>>()   
+        (0..2)
+            .map(|_| challenger.sample_ext(&mut builder))
+            .collect::<Vec<_>>()
     } else {
         let zero_c = builder.constant(<OuterC as Config>::EF::zero());
         vec![zero_c, zero_c]
     };
 
-    let StarkVerifyingKey { commit, pc_start, chip_information, chip_ordering } = wrap_vk;
+    let StarkVerifyingKey {
+        commit,
+        pc_start,
+        chip_information,
+        chip_ordering,
+    } = wrap_vk;
 
     let wrap_vk = VerifyingKeyVariable {
         commitment: commit
@@ -157,7 +174,9 @@ pub fn build_wrap_circuit(
 
     // Convert pv.committed_value_digest into 32x Bn254
     let pv_committed_values_digest_bytes: [Felt<_>; 32] =
-        words_to_bytes(&pv.committed_value_digest).try_into().unwrap();
+        words_to_bytes(&pv.committed_value_digest)
+            .try_into()
+            .unwrap();
 
     let commited_values_digest_bytes = pv_committed_values_digest_bytes.map(|_| {
         let digest_byte = builder.witness_var();
@@ -178,7 +197,7 @@ pub fn build_wrap_circuit(
     // Convert pv.sp1_vk_digest into Bn254
     let pv_vkey_hash = felts_to_bn254_var(&mut builder, &pv.sp1_vk_digest);
     // Vkey hash must match the witnessed commited_values_digest that we are committing to.
-    builder.assert_var_eq(pv_vkey_hash, vkey_hash); 
+    builder.assert_var_eq(pv_vkey_hash, vkey_hash);
 
     builder.into_operations()
 }

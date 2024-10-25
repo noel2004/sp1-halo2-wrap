@@ -3,7 +3,7 @@ use halo2_base::{
     halo2_proofs::{
         circuit::{Layouter, SimpleFloorPlanner},
         halo2curves::bn256::Fr,
-        plonk::{Circuit, ConstraintSystem, Column, Instance, Error as PlonkError},
+        plonk::{Circuit, Column, ConstraintSystem, Error as PlonkError, Instance},
     },
     utils::ScalarField,
     AssignedValue,
@@ -17,11 +17,12 @@ use sp1_recursion_compiler::ir::Config as IrConfig;
 //mod util;
 
 mod builder;
-pub use builder::{BaseCircuitBuilder, BaseConfigParams};
 use crate::{
-    constrain_halo2, Halo2State,
+    constrain_halo2,
     constraint::{BabyBear, BabyBearExt4, Bn254Fr},
+    Halo2State,
 };
+pub use builder::{BaseCircuitBuilder, BaseConfigParams};
 
 #[derive(Clone, Debug)]
 pub struct BaseConfig<F: ScalarField> {
@@ -87,7 +88,6 @@ impl<C: IrConfig> BaseCircuit<C> {
             .collect::<Vec<Fr>>();
         self
     }
-
 }
 
 impl<C> Circuit<Fr> for BaseCircuit<C>
@@ -148,7 +148,6 @@ where
                     builder.finalize();
                     Ok(builder.assigned_instances)
                 }
-                
             },
         )?;
         // sanity checks.

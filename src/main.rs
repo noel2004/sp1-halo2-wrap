@@ -1,11 +1,8 @@
 use p3_field::{AbstractField, PrimeField32};
 use sp1_halo2_wrap::{
-    builder_param,
-    build_wrap_circuit_adapter, keygen as snark_keygen, mock, prove as snark_prove,
+    build_wrap_circuit_adapter, builder_param, keygen as snark_keygen, mock, prove as snark_prove,
 };
-use sp1_prover::{
-    utils as prover_utils, SP1CoreProof, SP1CoreProofData, SP1Prover,
-};
+use sp1_prover::{utils as prover_utils, SP1CoreProof, SP1CoreProofData, SP1Prover};
 use sp1_recursion_circuit::witness::Witnessable;
 use sp1_recursion_compiler::ir::Witness;
 use sp1_recursion_core::air::RecursionPublicValues;
@@ -43,7 +40,7 @@ fn main() {
     file.read_to_end(&mut elf).unwrap();
     // import: sp1 would load predefined vk map if this flag has been set
     // and not accept our vk (changed since being hacked) even embedded in snark
-    std::env::set_var("VERIFY_VK", "false");    
+    std::env::set_var("VERIFY_VK", "false");
     let mut prover: SP1Prover = SP1Prover::new();
 
     prover.vk_verification = false;
@@ -62,9 +59,7 @@ fn main() {
         let proof = sp1_proof.proof;
 
         let compressed_proof = match proof {
-            sp1_sdk::SP1Proof::Compressed(proof) => {
-                proof.as_ref().clone()
-            }
+            sp1_sdk::SP1Proof::Compressed(proof) => proof.as_ref().clone(),
             sp1_sdk::SP1Proof::Core(proof) => {
                 tracing::info!("compress sp1 core proof");
                 let rewrap_core_proof = SP1CoreProof {
@@ -73,7 +68,9 @@ fn main() {
                     public_values,
                     cycles: 0, // should not be used ...
                 };
-                prover.compress(&vk, rewrap_core_proof, Vec::new(), Default::default()).unwrap()
+                prover
+                    .compress(&vk, rewrap_core_proof, Vec::new(), Default::default())
+                    .unwrap()
             }
             _ => panic!("unexpected proof type"),
         };
@@ -100,7 +97,7 @@ fn main() {
     tracing::info!("verify wrap bn254");
     if prover.wrap_vk.get().is_none() {
         prover.wrap_vk.set(wrapped_bn254_proof.vk.clone()).unwrap();
-    }    
+    }
     prover.verify_wrap_bn254(&wrapped_bn254_proof, &vk).unwrap();
 
     let pv: &RecursionPublicValues<_> = wrapped_bn254_proof.proof.public_values.as_slice().borrow();
@@ -118,13 +115,18 @@ fn main() {
     let wrap_vk = wrapped_bn254_proof.vk;
     let vkey_digest = vk.hash_bn254();
     let committed_values_digest_bytes = prover_utils::words_to_bytes(&pv.committed_value_digest);
-    let committed_values_digest_bytes : Vec<_> = committed_values_digest_bytes
-        .into_iter().map(|f|f.as_canonical_u32()).collect();    
+    let committed_values_digest_bytes: Vec<_> = committed_values_digest_bytes
+        .into_iter()
+        .map(|f| f.as_canonical_u32())
+        .collect();
 
     let proof = wrapped_bn254_proof.proof;
     proof.write(&mut witness);
     // this is the index of var which pv starting being written into
-    tracing::info!("var index to pv digest {} after witness proof", witness.vars.len());
+    tracing::info!(
+        "var index to pv digest {} after witness proof",
+        witness.vars.len()
+    );
 
     for bv in committed_values_digest_bytes.iter() {
         // note the commited_values_digest in Witness is useless
@@ -134,7 +136,7 @@ fn main() {
 
     tracing::info!("build operations");
     let operations = build_wrap_circuit_adapter(
-        &wrap_vk, 
+        &wrap_vk,
         proof,
         prover.wrap_prover.machine().contains_global_bus(),
     );

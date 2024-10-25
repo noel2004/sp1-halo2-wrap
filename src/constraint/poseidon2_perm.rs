@@ -1,10 +1,8 @@
 //! Halo2 implementation of poseidon2 perm for Bn254Fr
 //! sbox degree 5
-//! 
+//!
 use halo2_base::{
-    utils::ScalarField,
-    gates::GateInstructions,
-    AssignedValue, Context, QuantumCell::*,
+    gates::GateInstructions, utils::ScalarField, AssignedValue, Context, QuantumCell::*,
 };
 
 #[derive(Clone, Debug)]
@@ -86,7 +84,12 @@ impl<F: ScalarField, const T: usize> Poseidon2State<F, T> {
     ) {
         // TODO: constraint selector for SafeBool?
         for i in 0..T {
-            self.s[i] = gate.select(ctx, Existing(set_to.s[i]), Existing(self.s[i]), Existing(selector));
+            self.s[i] = gate.select(
+                ctx,
+                Existing(set_to.s[i]),
+                Existing(self.s[i]),
+                Existing(selector),
+            );
         }
     }
 

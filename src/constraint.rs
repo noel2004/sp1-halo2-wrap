@@ -2,9 +2,9 @@
 mod baby_bear;
 mod poseidon2_perm;
 
+pub use baby_bear::BabyBearExt4;
 pub use p3_baby_bear::BabyBear;
 pub use p3_bn254_fr::Bn254Fr;
-pub use baby_bear::BabyBearExt4;
 
 use baby_bear::*;
 use core::fmt::Debug;
@@ -18,9 +18,9 @@ use p3_field::PrimeField;
 //use snark_verifier_sdk::snark_verifier::halo2_base;
 //use halo2_base::gates::circuit::builder::BaseCircuitBuilder;
 use crate::circuit::BaseCircuitBuilder;
-use halo2_base::halo2_proofs::{halo2curves::bn256::Fr, circuit::Value};
+use halo2_base::halo2_proofs::{circuit::Value, halo2curves::bn256::Fr};
 use halo2_base::utils::biguint_to_fe;
-use halo2_base::utils::{ScalarField, BigPrimeField};
+use halo2_base::utils::{BigPrimeField, ScalarField};
 //use snark_verifier::util::arithmetic::PrimeField as _;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -221,7 +221,7 @@ where
                 let x = ext_chip.scalar_div(ctx, exts[&b.idx], felts[&c.idx]);
                 //println!("divef assigned result {:?}", x.0[0].value.cell);
                 exts.insert(a.idx, x);
-            }            
+            }
             DslIr::DivEIN(a, b, c) => {
                 let tmp = ext_chip.load_constant(ctx, b);
                 let x = ext_chip.div(ctx, tmp, exts[&c.idx]);
@@ -236,7 +236,7 @@ where
                 let mut x = gate.num_to_bits(ctx, vars[&value.idx], shortened_bits);
                 let zero = gate.load_zero(ctx);
                 x.resize(*bits, zero);
-                for (o, x) in output.into_iter().zip_eq(x) {
+                for (o, x) in output.iter().zip_eq(x) {
                     vars.insert(o.idx, x);
                 }
             }
@@ -244,7 +244,7 @@ where
                 let val = f_chip.reduce(ctx, felts[&value.idx]);
                 let x = gate.num_to_bits(ctx, val.value, 32); // C::F::bits());
                 assert!(output.len() <= x.len());
-                for (o, x) in output.into_iter().zip(x) {
+                for (o, x) in output.iter().zip(x) {
                     vars.insert(o.idx, x);
                 }
             }
@@ -399,6 +399,6 @@ where
 
     let _vkey_hash = vkey_hash.unwrap_or_else(|| gate.load_zero(ctx));
     // TODO: constraint vk as constant
-    assert_eq!(committed_values_bytes.len(), 32);    
+    assert_eq!(committed_values_bytes.len(), 32);
     builder.assigned_instances = vec![committed_values_bytes];
 }

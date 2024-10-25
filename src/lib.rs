@@ -19,7 +19,7 @@ use p3_bn254_fr::Bn254Fr;
 use p3_field::extension::BinomialExtensionField;
 use snark_verifier_sdk::{gen_pk, gen_snark_shplonk, CircuitExt, Snark};
 use sp1_recursion_compiler::ir::{Config, DslIr, TracedVec, Witness};
-use std::{fmt::Debug, path::Path, fs::File};
+use std::{fmt::Debug, fs::File, path::Path};
 
 fn gen_rng() -> impl rand::Rng + Send {
     use rand::SeedableRng;
@@ -28,22 +28,25 @@ fn gen_rng() -> impl rand::Rng + Send {
 }
 
 pub fn builder_param(k: usize, path: Option<&str>) -> BaseConfigParams {
-
     // read from file
     if let Some(path) = path {
-        if let Some(f) = File::open(path).ok() {
-            if let Some(param) = serde_json::from_reader::<_, BaseConfigParams>(f).ok() {
+        if let Ok(f) = File::open(path) {
+            if let Ok(param) = serde_json::from_reader::<_, BaseConfigParams>(f) {
                 if param.k == k {
                     return param;
-                } 
-                tracing::warn!("unmatched k for stored params: expect {} but we have {}", k, param.k);
+                }
+                tracing::warn!(
+                    "unmatched k for stored params: expect {} but we have {}",
+                    k,
+                    param.k
+                );
             }
         }
     }
 
     BaseConfigParams::default()
-    .use_k(k)
-    .use_lookup_bits(if k < 24 {k-1} else {k-2}) // no too many reasons, just more compatible with some other circuits' setups 
+        .use_k(k)
+        .use_lookup_bits(if k < 24 { k - 1 } else { k - 2 }) // no too many reasons, just more compatible with some other circuits' setups
 }
 
 /// The core entry to generate halo2 circuit for sp1 proof
@@ -52,7 +55,6 @@ fn setup<C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBe
     witness: Witness<C>,
     public_inputs: Option<&[u32]>,
 ) -> BaseCircuit<C> {
-
     let config_params = BaseConfigParams::load().unwrap();
     if config_params.num_advice_per_phase.is_empty() {
         tracing::info!("uninited param, start testing for suitable params");
@@ -64,7 +66,7 @@ fn setup<C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBe
             ..Default::default()
         };
         state.load_witness(witness.clone());
-    
+
         let test_circuit = BaseCircuit::new(state).with_params(test_params);
 
         let ret = MockProver::run(
@@ -86,15 +88,13 @@ fn setup<C: Config<N = Bn254Fr, F = BabyBear, EF = BinomialExtensionField<BabyBe
     };
     state.load_witness(witness);
 
-    let circuit = BaseCircuit::new(state)
-        .with_params(config_params);
+    let circuit = BaseCircuit::new(state).with_params(config_params);
 
     if let Some(pi) = public_inputs {
         circuit.with_instances(pi)
     } else {
         circuit
     }
-        
 }
 
 /// Executes the prover in testing mode with a circuit definition and witness.
@@ -107,13 +107,9 @@ pub fn mock<
 ) {
     let base_circuit = setup(operations, witness, Some(public_inputs));
     let instances = base_circuit.instances();
-    MockProver::run(
-        base_circuit.params().k as u32,
-        &base_circuit,
-        instances,
-    )
-    .unwrap()
-    .assert_satisfied();
+    MockProver::run(base_circuit.params().k as u32, &base_circuit, instances)
+        .unwrap()
+        .assert_satisfied();
 }
 
 /// Gen pk and other required parameters from stark's constraints
@@ -126,11 +122,7 @@ pub fn keygen<
     let base_circuit = setup(operations, witness, None);
     let kzg_params = read_params(base_circuit.params().k as u32);
     let pk_file = Path::new("halo2_final.pk");
-    let pk = gen_pk(
-        &kzg_params,
-        &base_circuit,
-        Some(pk_file),
-    );
+    let pk = gen_pk(&kzg_params, &base_circuit, Some(pk_file));
 
     // move the file so to avoiding unexpected use of a pk file stored before
     std::fs::rename(pk_file, Path::new("halo2_final_bak.pk")).unwrap();
@@ -149,6 +141,12 @@ pub fn prove<
     let base_circuit = setup(operations, witness, Some(public_inputs));
     let kzg_params = read_params(base_circuit.params().k as u32);
     let mut rng = gen_rng();
-    gen_snark_shplonk(&kzg_params, pk, base_circuit, &mut rng, Some(Path::new("snark_proof")))
-        .expect("gen_snark_shplonk: should be OK")
+    gen_snark_shplonk(
+        &kzg_params,
+        pk,
+        base_circuit,
+        &mut rng,
+        Some(Path::new("snark_proof")),
+    )
+    .expect("gen_snark_shplonk: should be OK")
 }
