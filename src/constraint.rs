@@ -20,7 +20,7 @@ use p3_field::PrimeField;
 use crate::circuit::BaseCircuitBuilder;
 use halo2_base::halo2_proofs::{circuit::Value, halo2curves::bn256::Fr};
 use halo2_base::utils::biguint_to_fe;
-use halo2_base::utils::{BigPrimeField, ScalarField};
+use halo2_base::utils::BigPrimeField;
 //use snark_verifier::util::arithmetic::PrimeField as _;
 use std::collections::HashMap;
 use std::sync::Arc;
