@@ -146,7 +146,7 @@ pub fn prove<
         pk,
         base_circuit,
         &mut rng,
-        Some(Path::new("snark_proof")),
+        None::<&str>,
     )
     .expect("gen_snark_shplonk: should be OK")
 }
