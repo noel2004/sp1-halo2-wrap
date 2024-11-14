@@ -1,7 +1,4 @@
-
-use sp1_halo2_wrap::{
-    Prover as Halo2Prover, BaseConfigParams,
-};
+use sp1_halo2_wrap::{BaseConfigParams, Prover as Halo2Prover};
 use sp1_prover::SP1Prover;
 use sp1_sdk::{utils, SP1ProofWithPublicValues};
 use std::fs::File;
@@ -44,20 +41,27 @@ fn main() {
     let (_, vk) = sp1_prover.setup(&elf);
 
     let halo2_prover = File::open("setup.json")
-        .and_then(|f|serde_json::from_reader::<_, BaseConfigParams>(f).map_err(|e|e.into()))
-        .inspect(|param|tracing::info!("load stored param with k = {}", param.k))
-        .map(|param|Halo2Prover::new(param, None))
-        .unwrap_or_else(|_|Halo2Prover::new_test(24));
+        .and_then(|f| serde_json::from_reader::<_, BaseConfigParams>(f).map_err(|e| e.into()))
+        .inspect(|param| tracing::info!("load stored param with k = {}", param.k))
+        .map(|param| Halo2Prover::new(param, None))
+        .unwrap_or_else(|_| Halo2Prover::new_test(24));
 
     tracing::info!("read proof");
     let sp1_proof_path = "proof-with-pis.bin";
     let wrapped_bn254_proof = if !args.preprocess {
         let mut bytes = Vec::new();
-        File::open("proof-with-pis.bin").unwrap().read_to_end(&mut bytes).unwrap();        
+        File::open("proof-with-pis.bin")
+            .unwrap()
+            .read_to_end(&mut bytes)
+            .unwrap();
         bincode::deserialize(&bytes).unwrap()
     } else {
-        halo2_prover.preprocess(&sp1_prover, &vk, 
-            SP1ProofWithPublicValues::load(sp1_proof_path).unwrap())
+        halo2_prover
+            .preprocess(
+                &sp1_prover,
+                &vk,
+                SP1ProofWithPublicValues::load(sp1_proof_path).unwrap(),
+            )
             .unwrap()
     };
 
@@ -68,20 +72,24 @@ fn main() {
     .expect("saving proof failed");
 
     halo2_prover.mock(&wrapped_bn254_proof);
-    
+
     if args.prove {
         use halo2_base::halo2_proofs::SerdeFormat;
         let mut rng = gen_rng();
         tracing::info!("start proving");
-        let snark = halo2_prover.prove(None, &mut rng, &wrapped_bn254_proof).unwrap();
+        let snark = halo2_prover
+            .prove(None, &mut rng, &wrapped_bn254_proof)
+            .unwrap();
 
         let mut fd = File::create("sp1.vk").unwrap();
-        halo2_prover.get_vk()
-        .expect("has prove succefully")
-        .write(&mut fd, SerdeFormat::Processed).unwrap();
+        halo2_prover
+            .get_vk()
+            .expect("has prove succefully")
+            .write(&mut fd, SerdeFormat::Processed)
+            .unwrap();
         tracing::info!("dumped vk as sp1.vk (format: Processed)");
 
         let mut fd = File::create("snark_proof.json").unwrap();
         serde_json::to_writer(&mut fd, &snark).unwrap();
-    }    
+    }
 }
